@@ -1,0 +1,6 @@
+{
+  "name": "AI Mock Interview Platform",
+  "description": "A complete interactive AI Mock Interview Platform with customizable roles, real-time timer, progress tracking, and detailed AI feedback reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

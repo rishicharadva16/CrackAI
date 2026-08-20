@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Dashboard - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<!-- Stat Cards Grid -->
+<div class="stat-cards-grid">
+  <!-- Card 1: Total Interviews -->
+  <div class="glass-card dashboard-stat-card" id="student-stat-total">
+    <div class="stat-info">
+      <h3>Total Interviews</h3>
+      <p>{{ stats.total_interviews | default(0) }}</p>
+    </div>
+    <div class="stat-card-icon">
+      <i class="fa-solid fa-microphone"></i>
+    </div>
+  </div>
+
+  <!-- Card 2: Avg Score -->
+  <div class="glass-card dashboard-stat-card" id="student-stat-avg">
+    <div class="stat-info">
+      <h3>Avg. Score</h3>
+      <p>{{ stats.avg_score | default(0) }}%</p>
+    </div>
+    <div class="stat-card-icon" style="background: var(--success-light); color: var(--success-color);">
+      <i class="fa-solid fa-chart-line"></i>
+    </div>
+  </div>
+
+  <!-- Card 3: Best Role -->
+  <div class="glass-card dashboard-stat-card" id="student-stat-best">
+    <div class="stat-info">
+      <h3>Best Role</h3>
+      <p style="font-size: 1.15rem; font-weight: 700; margin-top: 0.6rem;">{{ stats.best_role | default('N/A') }}</p>
+    </div>
+    <div class="stat-card-icon" style="background: var(--warning-light); color: var(--warning-color);">
+      <i class="fa-solid fa-trophy"></i>
+    </div>
+  </div>
+
+  <!-- Card 4: Streak -->
+  <div class="glass-card dashboard-stat-card" id="student-stat-streak">
+    <div class="stat-info">
+      <h3>Daily Streak</h3>
+      <p>{{ user.streak | default(0) }} Days</p>
+    </div>
+    <div class="stat-card-icon" style="background: var(--danger-light); color: var(--danger-color);">
+      <i class="fa-solid fa-fire"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Main Grid Section (Table + Chart) -->
+<div class="dashboard-grid">
+
+  <!-- Recent Interviews Table -->
+  <div class="glass-card recent-interviews-card" id="student-recent-interviews">
+    <h3 style="font-size: 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+      <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary-color);"></i> Recent Interviews
+    </h3>
+
+    <div class="table-container">
+      {% if history and history | length > 0 %}
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Role</th>
+            <th>Difficulty</th>
+            <th>Score</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in history %}
+          <tr>
+            <td style="color: var(--text-muted);">{{ i.date }}</td>
+            <td style="font-weight: 500;">{{ i.role }}</td>
+            <td>
+              <span style="font-size: 0.85rem;"
+                class="{% if i.difficulty == 'Hard' %}text-rose-400{% elif i.difficulty == 'Medium' %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                {{ i.difficulty }}
+              </span>
+            </td>
+            <td>
+              {% if i.score >= 85 %}
+              <span class="badge badge-success">{{ i.score }}%</span>
+              {% elif i.score >= 65 %}
+              <span class="badge badge-warning">{{ i.score }}%</span>
+              {% else %}
+              <span class="badge badge-danger">{{ i.score }}%</span>
+              {% endif %}
+            </td>
+            <td>
+              <a href="/student/result?id={{ i.id | default('') }}" class="btn btn-secondary"
+                style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                <i class="fa-solid fa-eye"></i> View
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+        <i class="fa-solid fa-circle-info"
+          style="font-size: 2rem; margin-bottom: 1rem; display: block; color: var(--primary-color);"></i>
+        <p>No interviews taken yet. Practice your first session now!</p>
+        <a href="{{ url_for('start_interview') }}" class="btn btn-primary" style="margin-top: 1.5rem;">
+          <i class="fa-solid fa-circle-play"></i> Start Interview
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Score Trend Chart Card -->
+  <div class="glass-card chart-card" id="student-chart">
+    <h3 style="font-size: 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+      <i class="fa-solid fa-chart-line" style="color: var(--primary-color);"></i> Score Trend
+    </h3>
+    <div style="position: relative; height: 260px; width: 100%;">
+      <canvas id="scoreTrendChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Announcements Card -->
+<div class="glass-card" id="student-announcements-card" style="margin-bottom: 2rem;">
+  <h3 style="font-size: 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+    <i class="fa-solid fa-bullhorn" style="color: var(--primary-color);"></i> Announcements
+  </h3>
+
+  {% if announcements and announcements | length > 0 %}
+  <div style="max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-right: 0.5rem;">
+    {% for ann in announcements %}
+    <div style="padding: 1rem 1.25rem; border: 1px solid var(--bg-card-border); border-radius: var(--border-radius); transition: all 0.25s ease; background: {% if ann.is_new %}rgba(79, 70, 229, 0.02){% else %}transparent{% endif %};" onmouseover="this.style.borderColor='rgba(79, 70, 229, 0.25)';this.style.boxShadow='0 4px 12px -2px rgba(0,0,0,0.04)'" onmouseout="this.style.borderColor='var(--bg-card-border)';this.style.boxShadow='none'">
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--primary-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="{{ ann.icon }}" style="font-size: 0.85rem; color: var(--primary-color);"></i>
+          </div>
+          <h4 style="font-size: 0.95rem; font-weight: 600;">{{ ann.title }}</h4>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
+          {% if ann.is_new %}
+          <span class="badge badge-success" style="font-size: 0.7rem; padding: 0.15rem 0.5rem;">New</span>
+          {% endif %}
+          <span style="font-size: 0.75rem; color: var(--text-muted); white-space: nowrap;">{{ ann.date }}</span>
+        </div>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 0.75rem; margin-left: 2.6rem;">{{ ann.description }}</p>
+      <div style="margin-left: 2.6rem;">
+        <button class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 8px;">
+          Read More <i class="fa-solid fa-arrow-right" style="font-size: 0.7rem;"></i>
+        </button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+    <i class="fa-solid fa-bell-slash" style="font-size: 2rem; margin-bottom: 1rem; display: block; color: #CBD5E1;"></i>
+    <p style="font-size: 0.95rem;">No announcements at this time.</p>
+    <p style="font-size: 0.85rem; color: #94A3B8;">Check back later for updates from the team.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Quick Actions -->
+<div style="display: flex; gap: 1.25rem; flex-wrap: wrap; margin-top: 0.5rem;">
+  <a href="{{ url_for('dataset_practice') }}" class="btn btn-primary"
+    style="border-radius: 50px; padding: 0.85rem 2rem;">
+    <i class="fa-solid fa-database"></i> Dataset Practice
+  </a>
+  <a href="{{ url_for('ai_interview') }}" class="btn btn-secondary"
+    style="border-radius: 50px; padding: 0.85rem 2rem; border: 1px solid rgba(13,148,136,0.3); color: var(--success-color);">
+    <i class="fa-solid fa-robot"></i> AI Interview
+  </a>
+  <a href="{{ url_for('interview_history') }}" class="btn btn-outline"
+    style="border-radius: 50px; padding: 0.85rem 2rem;">
+    <i class="fa-solid fa-clock-rotate-left"></i> View Full History
+  </a>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('scoreTrendChart').getContext('2d');
+
+    // Build chart data from interviews if available, otherwise use defaults
+    const trendLabels = {{ chart_labels | default ([]) | dump | safe
+  }} || ["Int 1", "Int 2", "Int 3", "Int 4", "Int 5"];
+  const trendData = {{ chart_data | default ([]) | dump | safe }} || [65, 70, 75, 72, 85];
+
+  // Create gradient fill
+  const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+  gradient.addColorStop(0, 'rgba(79, 70, 229, 0.25)');
+  gradient.addColorStop(1, 'rgba(79, 70, 229, 0.01)');
+
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: trendLabels,
+      datasets: [{
+        label: 'Score %',
+        data: trendData,
+        borderColor: '#4F46E5',
+        borderWidth: 3,
+        backgroundColor: gradient,
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#818CF8',
+        pointBorderColor: '#FFFFFF',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 7
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: '#1E293B',
+          titleColor: '#F8FAFC',
+          bodyColor: '#E2E8F0',
+          borderColor: 'rgba(0, 0, 0, 0.1)',
+          borderWidth: 1,
+          padding: 10,
+          displayColors: false,
+          callbacks: {
+            label: function (context) {
+              return 'Score: ' + context.raw + '%';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          min: 0,
+          max: 100,
+          grid: {
+            color: 'rgba(0, 0, 0, 0.04)'
+          },
+          ticks: {
+            color: '#94A3B8',
+            font: {
+              size: 11
+            },
+            callback: function (value) {
+              return value + '%';
+            }
+          }
+        },
+        x: {
+          grid: {
+            display: false
+          },
+          ticks: {
+            color: '#94A3B8',
+            font: {
+              size: 11
+            }
+          }
+        }
+      }
+    }
+  });
+  });
+</script>
+{% endblock %}

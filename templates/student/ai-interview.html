@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Interview - CrackAI{% endblock %}
+
+{% block dashboard_content %}
+<div class="mode-landing" id="ai-interview-landing">
+  
+  <!-- Feature Highlights -->
+  <div class="ai-features-grid" style="margin: 0 auto 1.5rem; gap: 1rem; width: 100%;">
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-comments"></i>
+      </div>
+      <h4>Follow-up Questions</h4>
+      <p>AI digs deeper based on your answers</p>
+    </div>
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-microphone"></i>
+      </div>
+      <h4>Voice Mode</h4>
+      <p>Speak your answers naturally</p>
+    </div>
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-building"></i>
+      </div>
+      <h4>Company-Specific</h4>
+      <p>Practice for Google, Amazon & more</p>
+    </div>
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-lightbulb"></i>
+      </div>
+      <h4>AI Hints</h4>
+      <p>Get a nudge when you're stuck</p>
+    </div>
+  </div>
+
+  <!-- Config Card -->
+  <div class="glass-card mode-config-card ai-config-card" style="margin: 0 auto; width: 100%; max-width: 100%; padding: 1.5rem 2rem;">
+    <h2 style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem; color: var(--text-color);">
+      <i class="fa-solid fa-brain" style="color: var(--success-color);"></i>
+      Configure AI Interview
+    </h2>
+    <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.95rem;">The AI will dynamically generate questions and evaluate your answers in real-time.</p>
+
+    <form action="/student/ai-interview/session" method="POST" id="ai-config-form">
+      
+      <!-- Row 1: Role & Company -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <!-- Job Role -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="ai-role" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+            <i class="fa-solid fa-briefcase" style="color: var(--success-color);"></i> Target Role
+          </label>
+          <select id="ai-role" name="role" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+            <option value="Data Science" {% if user.target_role == 'Data Science' %}selected{% endif %}>Data Science (ML, SQL, Stats)</option>
+            <option value="Web Dev" {% if user.target_role == 'Web Dev' %}selected{% endif %}>Web Dev (React, CSS, Node, APIs)</option>
+            <option value="Python" {% if user.target_role == 'Python' %}selected{% endif %}>Python (Algorithms, OOP, Backend)</option>
+            <option value="HR" {% if user.target_role == 'HR' %}selected{% endif %}>HR (Behavioral, Leadership, Scenarios)</option>
+            <option value="DevOps" {% if user.target_role == 'DevOps' %}selected{% endif %}>DevOps (CI/CD, Cloud, Infrastructure)</option>
+            <option value="System Design" {% if user.target_role == 'System Design' %}selected{% endif %}>System Design (Architecture, Scaling)</option>
+          </select>
+        </div>
+
+        <!-- Company Context -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="ai-company" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+            <i class="fa-solid fa-building" style="color: var(--success-color);"></i> Company Context
+          </label>
+          <select id="ai-company" name="company" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+            <option value="General" selected>General — No specific company</option>
+            <option value="Google">Google — Algorithms & System Design</option>
+            <option value="Amazon">Amazon — Leadership Principles & Coding</option>
+            <option value="Meta">Meta — System Design & Optimization</option>
+            <option value="Microsoft">Microsoft — Problem Solving & Coding</option>
+            <option value="Apple">Apple — Deep Technical & Architecture</option>
+            <option value="Netflix">Netflix — Culture & Distributed Systems</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Row 2: Difficulty & Style -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <!-- Difficulty -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="ai-difficulty" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+            <i class="fa-solid fa-gauge-high" style="color: var(--success-color);"></i> Difficulty Level
+          </label>
+          <select id="ai-difficulty" name="difficulty" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+            <option value="Easy">Easy — Fundamental concepts & terms</option>
+            <option value="Medium" selected>Medium — Application & problem solving</option>
+            <option value="Hard">Hard — Deep systems design & optimization</option>
+          </select>
+        </div>
+
+        <!-- Interview Style -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="ai-style" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+            <i class="fa-solid fa-layer-group" style="color: var(--success-color);"></i> Interview Style
+          </label>
+          <select id="ai-style" name="style" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+            <option value="technical" selected>Technical Deep-Dive</option>
+            <option value="behavioral">Behavioral / HR</option>
+            <option value="system_design">System Design</option>
+            <option value="mixed">Mixed (All Types)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Row 3: Experience & Num Questions -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+        <!-- Experience Level -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="ai-experience" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+            <i class="fa-solid fa-user-graduate" style="color: var(--success-color);"></i> Experience Level
+          </label>
+          <select id="ai-experience" name="experience" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+            <option value="fresher" selected>Fresher (0-1 years)</option>
+            <option value="junior">Junior (1-3 years)</option>
+            <option value="mid">Mid-Level (3-5 years)</option>
+            <option value="senior">Senior (5+ years)</option>
+          </select>
+        </div>
+
+        <!-- Number of Questions -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="ai-num" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+            <i class="fa-solid fa-list-ol" style="color: var(--success-color);"></i> Number of Questions
+          </label>
+          <select id="ai-num" name="num_questions" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+            <option value="3">3 Questions — Quick (~5 mins)</option>
+            <option value="5" selected>5 Questions — Standard (~15 mins)</option>
+            <option value="8">8 Questions — Thorough (~25 mins)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Row 4: AI Settings (Toggles) -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+        <!-- Follow-up Toggle -->
+        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-color); border: 1px solid var(--bg-card-border); padding: 1rem; border-radius: var(--border-radius);">
+          <label class="toggle-switch" style="margin: 0;">
+            <input type="checkbox" name="enable_followups" id="toggle-followups" checked>
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <h4 style="margin: 0; font-size: 0.9rem; color: var(--text-color);">AI Follow-ups</h4>
+            <p style="margin: 0; font-size: 0.75rem; color: var(--text-muted);">AI asks deeper questions</p>
+          </div>
+        </div>
+
+        <!-- Voice Mode Toggle -->
+        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-color); border: 1px solid var(--bg-card-border); padding: 1rem; border-radius: var(--border-radius);">
+          <label class="toggle-switch" style="margin: 0;">
+            <input type="checkbox" name="enable_voice" id="toggle-voice">
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <h4 style="margin: 0; font-size: 0.9rem; color: var(--text-color);">Voice Mode</h4>
+            <p style="margin: 0; font-size: 0.75rem; color: var(--text-muted);">Speak answers naturally</p>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block ai-start-btn" style="width: 100%; padding: 0.8rem; font-size: 1.05rem; font-weight: 600; background: linear-gradient(135deg, var(--success-color), #0F766E); border: none; box-shadow: 0 8px 16px rgba(13,148,136,0.2); border-radius: var(--border-radius); color: white;" id="start-ai-btn">
+        <i class="fa-solid fa-rocket"></i> Begin AI Interview
+      </button>
+    </form>
+  </div>
+
+  <!-- Recent AI Sessions -->
+  {% if recent_sessions and recent_sessions | length > 0 %}
+  <div class="glass-card" style="margin-top: 2rem;">
+    <h3 style="font-size: 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+      <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary-color);"></i> Recent AI Sessions
+    </h3>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Role</th>
+            <th>Company</th>
+            <th>Difficulty</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_sessions %}
+          <tr>
+            <td style="color: var(--text-muted);">{{ s.date }}</td>
+            <td style="font-weight: 500;">{{ s.role }}</td>
+            <td>{{ s.company | default('General') }}</td>
+            <td>
+              <span style="font-size: 0.85rem;"
+                class="{% if s.difficulty == 'Hard' %}text-rose-400{% elif s.difficulty == 'Medium' %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                {{ s.difficulty }}
+              </span>
+            </td>
+            <td>
+              {% if s.overall_score >= 80 %}
+              <span class="badge badge-success">{{ s.overall_score }}%</span>
+              {% elif s.overall_score >= 60 %}
+              <span class="badge badge-warning">{{ s.overall_score }}%</span>
+              {% else %}
+              <span class="badge badge-danger">{{ s.overall_score }}%</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<style>
+  /* Toggle Switch */
+  .toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: var(--bg-card-border);
+    border-radius: 24px;
+    transition: 0.3s;
+  }
+  .toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    border-radius: 50%;
+    transition: 0.3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .toggle-switch input:checked + .toggle-slider {
+    background-color: var(--success-color);
+  }
+  .toggle-switch input:checked + .toggle-slider:before {
+    transform: translateX(22px);
+  }
+</style>
+{% endblock %}

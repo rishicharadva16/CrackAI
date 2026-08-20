@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>500 - Server Error | AI Mock Interview Platform</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/public/css/style.css">
+  <style>
+    .error-page {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      background: var(--bg-color);
+      text-align: center;
+    }
+    .error-container {
+      max-width: 560px;
+      animation: fadeInUp 0.6s ease;
+    }
+    .error-code {
+      font-family: 'Poppins', sans-serif;
+      font-size: 8rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--danger-color), var(--warning-color));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -4px;
+    }
+    .error-illustration {
+      margin: 0 auto 2rem;
+      width: 200px;
+      height: 200px;
+    }
+    .error-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.025em;
+    }
+    .error-message {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 2rem;
+      max-width: 420px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .error-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .error-footer {
+      margin-top: 3rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .error-footer a {
+      color: var(--primary-color);
+      font-weight: 500;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes gearSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes gearSpinReverse {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(-360deg); }
+    }
+    @keyframes wobble {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(2deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="error-page">
+    <div class="error-container">
+      <!-- SVG Illustration -->
+      <div class="error-illustration">
+        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Background circle -->
+          <circle cx="100" cy="100" r="90" fill="rgba(225, 29, 72, 0.03)" stroke="rgba(225, 29, 72, 0.1)" stroke-width="1.5"/>
+          <!-- Large gear -->
+          <g style="transform-origin: 80px 90px; animation: gearSpin 8s linear infinite;">
+            <circle cx="80" cy="90" r="28" fill="none" stroke="var(--danger-color)" stroke-width="2.5" opacity="0.7"/>
+            <circle cx="80" cy="90" r="10" fill="var(--danger-light)" stroke="var(--danger-color)" stroke-width="2"/>
+            <!-- Gear teeth -->
+            <rect x="73" y="58" width="14" height="8" rx="2" fill="var(--danger-color)" opacity="0.5"/>
+            <rect x="73" y="114" width="14" height="8" rx="2" fill="var(--danger-color)" opacity="0.5"/>
+            <rect x="48" y="83" width="8" height="14" rx="2" fill="var(--danger-color)" opacity="0.5"/>
+            <rect x="104" y="83" width="8" height="14" rx="2" fill="var(--danger-color)" opacity="0.5"/>
+          </g>
+          <!-- Small gear -->
+          <g style="transform-origin: 130px 75px; animation: gearSpinReverse 5s linear infinite;">
+            <circle cx="130" cy="75" r="18" fill="none" stroke="var(--warning-color)" stroke-width="2" opacity="0.6"/>
+            <circle cx="130" cy="75" r="6" fill="var(--warning-light)" stroke="var(--warning-color)" stroke-width="2"/>
+            <!-- Gear teeth -->
+            <rect x="125" y="54" width="10" height="6" rx="2" fill="var(--warning-color)" opacity="0.4"/>
+            <rect x="125" y="90" width="10" height="6" rx="2" fill="var(--warning-color)" opacity="0.4"/>
+            <rect x="109" y="70" width="6" height="10" rx="2" fill="var(--warning-color)" opacity="0.4"/>
+            <rect x="145" y="70" width="6" height="10" rx="2" fill="var(--warning-color)" opacity="0.4"/>
+          </g>
+          <!-- Error lightning bolt -->
+          <g style="animation: wobble 2s ease-in-out infinite;">
+            <path d="M115 115L105 135H115L108 155" stroke="var(--warning-color)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </g>
+          <!-- Sparkles -->
+          <circle cx="45" cy="50" r="2.5" fill="var(--danger-color)" opacity="0.3"/>
+          <circle cx="160" cy="140" r="2" fill="var(--warning-color)" opacity="0.4"/>
+          <circle cx="155" cy="45" r="1.5" fill="var(--danger-color)" opacity="0.25"/>
+        </svg>
+      </div>
+
+      <div class="error-code">500</div>
+      <h1 class="error-title">Server Error</h1>
+      <p class="error-message">Something went wrong on our end. Our team has been notified and is working on a fix. Please try again in a moment.</p>
+      
+      <div class="error-actions">
+        <button onclick="location.reload()" class="btn btn-primary">
+          <i class="fa-solid fa-rotate-right"></i> Try Again
+        </button>
+        <a href="/#contact" class="btn btn-outline">
+          <i class="fa-solid fa-envelope"></i> Contact Support
+        </a>
+      </div>
+      
+      <div class="error-footer">
+        <p>Error Reference: <code style="background: #F1F5F9; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">ERR-<span id="error-ref"></span></code></p>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('error-ref').textContent = Date.now().toString(36).toUpperCase();
+  </script>
+</body>
+</html>

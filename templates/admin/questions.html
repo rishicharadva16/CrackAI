@@ -1,0 +1,370 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Questions - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="admin-page-header">
+  <div>
+    <h3><i data-lucide="file-question"></i> Question Bank</h3>
+    <p>Review, create, edit, or remove mock interview questions.</p>
+  </div>
+  <div style="display: flex; gap: 1rem;">
+    <button class="btn btn-primary" id="open-add-modal-btn"><i data-lucide="plus"></i> Add Question</button>
+  </div>
+</div>
+
+<!-- Summary Row -->
+<div class="admin-summary-row">
+  <div class="admin-summary-item">
+    <div class="label">Total Questions</div>
+    <div class="value" style="color: var(--primary-color);">{{ questions.length | default(0) }}</div>
+  </div>
+  <div class="admin-summary-item">
+    <div class="label">Data Science</div>
+    <div class="value" style="color: #8B5CF6;">4</div>
+  </div>
+  <div class="admin-summary-item">
+    <div class="label">Web Dev</div>
+    <div class="value" style="color: #10B981;">3</div>
+  </div>
+  <div class="admin-summary-item">
+    <div class="label">Python / HR</div>
+    <div class="value" style="color: #F59E0B;">5</div>
+  </div>
+</div>
+
+{% if uploadedDatasets and uploadedDatasets.length > 0 %}
+<div class="glass-card" style="margin-bottom: 2rem;">
+  <h4 style="margin-bottom: 1rem;"><i data-lucide="database"></i> Uploaded Datasets</h4>
+  <div class="admin-table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Filename</th>
+          <th>Uploaded By</th>
+          <th>Upload Date</th>
+          <th>Questions Parsed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ds in uploadedDatasets %}
+        <tr>
+          <td><strong>{{ ds.filename }}</strong></td>
+          <td style="color: var(--text-muted);">{{ ds.uploaded_by or 'Global Admin' }}</td>
+          <td>{{ ds.date }}</td>
+          <td><span class="badge" style="background: var(--primary-light); color: var(--primary-color);">{{ ds.count }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="glass-card" id="admin-questions-card">
+  <!-- Search/Filter Bar -->
+  <div class="filter-bar" style="flex-direction: row; justify-content: space-between; align-items: center; gap: 1rem;">
+    <div class="topbar-search" style="width: 350px;">
+      <i data-lucide="search"></i>
+      <input type="text" class="topbar-search-input" style="width: 100%;" placeholder="Search questions by text...">
+    </div>
+    
+    <div style="display: flex; gap: 1rem;">
+      <select id="role-filter" class="form-control" style="padding: 0.5rem 1rem; width: 180px;">
+        <option value="All">All Job Roles</option>
+        <option value="Data Science">Data Science</option>
+        <option value="Web Dev">Web Dev</option>
+        <option value="Python">Python</option>
+        <option value="HR">HR</option>
+      </select>
+      
+      <select id="difficulty-filter" class="form-control" style="padding: 0.5rem 1rem; width: 160px;">
+        <option value="All">All Difficulties</option>
+        <option value="Easy">Easy</option>
+        <option value="Medium">Medium</option>
+        <option value="Hard">Hard</option>
+      </select>
+    </div>
+  </div>
+  
+  <!-- Questions Table -->
+  <div class="admin-table-wrapper">
+    {% if questions and questions.length > 0 %}
+      <table>
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Difficulty</th>
+            <th>Question Prompt</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="questions-table-body">
+          {% for q in questions %}
+            <tr class="question-row" data-role="{{ q.role }}" data-difficulty="{{ q.difficulty }}">
+              <td>
+                <span class="badge" style="background: var(--primary-light); color: var(--primary-color);">
+                  {{ q.role }}
+                </span>
+              </td>
+              <td>
+                <span class="{% if q.difficulty == 'Hard' %}text-rose-500{% elif q.difficulty == 'Medium' %}text-amber-500{% else %}text-emerald-500{% endif %}" style="font-size: 0.85rem; font-weight: 600;">
+                  {{ q.difficulty }}
+                </span>
+              </td>
+              <td style="max-width: 500px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;" title="{{ q.text }}">
+                {{ q.text }}
+              </td>
+              <td>
+                <div class="action-btn-group" style="justify-content: flex-end;">
+                  <button class="action-btn btn-edit-question" title="Edit Question"
+                          data-id="{{ q.id }}" data-role="{{ q.role }}" data-difficulty="{{ q.difficulty }}" 
+                          data-text="{{ q.text }}" data-ideal="{{ q.ideal }}">
+                    <i data-lucide="edit-2"></i>
+                  </button>
+                  <button class="action-btn danger" title="Delete Question" onclick="confirmDelete('{{ q.id }}')">
+                    <i data-lucide="trash-2"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      
+      <!-- Pagination -->
+      <div class="pagination">
+        <div class="pagination-info" id="pagination-info">Showing 1 to {{ questions.length }} of {{ questions.length }} entries</div>
+        <div class="pagination-controls" id="pagination-controls">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <i data-lucide="file-question"></i>
+        </div>
+        <h3>No questions found</h3>
+        <p>The platform database is currently empty. Add your first mock interview question to get started.</p>
+        <button class="btn btn-primary" onclick="document.getElementById('open-add-modal-btn').click();" style="margin-top: 1rem;"><i data-lucide="plus"></i> Add Question</button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal: Add / Edit Question -->
+<div class="modal" id="question-modal">
+  <div class="glass-card modal-content">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modal-title-text"><i data-lucide="file-edit" style="color: var(--primary-color);"></i> Add Question</h3>
+      <button class="modal-close" id="close-modal-btn"><i data-lucide="x"></i></button>
+    </div>
+    
+    <form action="/admin/questions/save" method="POST" id="question-form">
+      <input type="hidden" name="id" id="form-question-id" value="">
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label for="form-role">Target Job Role</label>
+          <select id="form-role" name="role" class="form-control" required>
+            <option value="Data Science">Data Science</option>
+            <option value="Web Dev">Web Dev</option>
+            <option value="Python">Python</option>
+            <option value="HR">HR</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="form-difficulty">Difficulty Level</label>
+          <select id="form-difficulty" name="difficulty" class="form-control" required>
+            <option value="Easy">Easy</option>
+            <option value="Medium">Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="form-text">Question Text</label>
+        <textarea id="form-text" name="text" class="form-control" placeholder="Type the core mock question text..." required style="min-height: 100px;"></textarea>
+      </div>
+      
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="form-ideal">Ideal Answer Guidelines</label>
+        <textarea id="form-ideal" name="ideal" class="form-control" placeholder="Provide ideal keywords, structured sections, or sample code for AI scoring evaluation..." required style="min-height: 120px;"></textarea>
+      </div>
+      
+      <div class="modal-footer" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--bg-card-border);">
+        <button type="button" class="btn btn-secondary" id="cancel-modal-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-modal-btn">Save Question</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Hidden Delete Forms -->
+<form action="/admin/questions/delete" method="POST" id="delete-form" style="display: none;">
+  <input type="hidden" name="id" id="delete-question-id" value="">
+</form>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. Filter Logic & Pagination
+    const roleFilter = document.getElementById('role-filter');
+    const diffFilter = document.getElementById('difficulty-filter');
+    const searchInput = document.querySelector('.topbar-search-input');
+    const questionRows = Array.from(document.querySelectorAll('.question-row'));
+    
+    let currentPage = 1;
+    const rowsPerPage = 20;
+    let filteredRows = [...questionRows];
+
+    function applyFilters() {
+      const selectedRole = roleFilter ? roleFilter.value : 'All';
+      const selectedDiff = diffFilter ? diffFilter.value : 'All';
+      const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+      
+      filteredRows = questionRows.filter(row => {
+        const rowRole = row.getAttribute('data-role');
+        const rowDiff = row.getAttribute('data-difficulty');
+        const rowText = row.querySelector('td:nth-child(3)').textContent.toLowerCase();
+        
+        const roleMatch = selectedRole === 'All' || rowRole === selectedRole;
+        const diffMatch = selectedDiff === 'All' || rowDiff === selectedDiff;
+        const searchMatch = searchTerm === '' || rowText.includes(searchTerm);
+        
+        return roleMatch && diffMatch && searchMatch;
+      });
+      
+      currentPage = 1;
+      renderPagination();
+    }
+
+    function renderPagination() {
+      const totalPages = Math.ceil(filteredRows.length / rowsPerPage);
+      const startIndex = (currentPage - 1) * rowsPerPage;
+      const endIndex = Math.min(startIndex + rowsPerPage, filteredRows.length);
+      
+      // Hide all, show only current page of filtered
+      questionRows.forEach(row => row.style.display = 'none');
+      for (let i = startIndex; i < endIndex; i++) {
+        filteredRows[i].style.display = '';
+      }
+      
+      const infoEl = document.getElementById('pagination-info');
+      const controlsEl = document.getElementById('pagination-controls');
+      
+      if (infoEl) {
+        infoEl.textContent = `Showing ${filteredRows.length > 0 ? startIndex + 1 : 0} to ${endIndex} of ${filteredRows.length} entries`;
+      }
+      
+      if (controlsEl) {
+        let html = '';
+        html += `<button class="pagination-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})"><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></button>`;
+        
+        // Simple pagination (show all pages for now, assuming not hundreds)
+        const startPage = Math.max(1, currentPage - 2);
+        const endPage = Math.min(totalPages, currentPage + 2);
+        
+        if (startPage > 1) {
+          html += `<button class="pagination-btn" onclick="goToPage(1)">1</button>`;
+          if (startPage > 2) html += `<span style="margin: 0 0.5rem; color: var(--text-muted);">...</span>`;
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+          html += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+        }
+        
+        if (endPage < totalPages) {
+          if (endPage < totalPages - 1) html += `<span style="margin: 0 0.5rem; color: var(--text-muted);">...</span>`;
+          html += `<button class="pagination-btn" onclick="goToPage(${totalPages})">${totalPages}</button>`;
+        }
+        
+        html += `<button class="pagination-btn" ${currentPage === totalPages || totalPages === 0 ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></button>`;
+        controlsEl.innerHTML = html;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+    }
+
+    window.goToPage = function(page) {
+      const totalPages = Math.ceil(filteredRows.length / rowsPerPage);
+      if (page >= 1 && page <= totalPages) {
+        currentPage = page;
+        renderPagination();
+      }
+    };
+
+    if (roleFilter) roleFilter.addEventListener('change', applyFilters);
+    if (diffFilter) diffFilter.addEventListener('change', applyFilters);
+    if (searchInput) searchInput.addEventListener('input', applyFilters);
+    
+    // Initial Render
+    renderPagination();
+    
+    // 2. Modal Toggle Logic
+    const modal = document.getElementById('question-modal');
+    const openAddBtn = document.getElementById('open-add-modal-btn');
+    const closeBtn = document.getElementById('close-modal-btn');
+    const cancelBtn = document.getElementById('cancel-modal-btn');
+    
+    const formQuestionId = document.getElementById('form-question-id');
+    const formRole = document.getElementById('form-role');
+    const formDifficulty = document.getElementById('form-difficulty');
+    const formText = document.getElementById('form-text');
+    const formIdeal = document.getElementById('form-ideal');
+    const modalTitleText = document.getElementById('modal-title-text');
+    
+    function openModal(isEdit = false, data = null) {
+      modal.classList.add('active');
+      
+      if (isEdit && data) {
+        modalTitleText.innerHTML = '<i data-lucide="file-edit" style="color: var(--primary-color);"></i> Edit Question';
+        formQuestionId.value = data.id;
+        formRole.value = data.role;
+        formDifficulty.value = data.difficulty;
+        formText.value = data.text;
+        formIdeal.value = data.ideal;
+      } else {
+        modalTitleText.innerHTML = '<i data-lucide="file-plus" style="color: var(--primary-color);"></i> Add Question';
+        formQuestionId.value = '';
+        formRole.selectedIndex = 0;
+        formDifficulty.selectedIndex = 0;
+        formText.value = '';
+        formIdeal.value = '';
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+    
+    function closeModal() {
+      modal.classList.remove('active');
+    }
+    
+    if (openAddBtn) openAddBtn.addEventListener('click', () => openModal(false));
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+    
+    // 3. Edit Button Event Handlers
+    const editButtons = document.querySelectorAll('.btn-edit-question');
+    editButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const data = {
+          id: btn.getAttribute('data-id'),
+          role: btn.getAttribute('data-role'),
+          difficulty: btn.getAttribute('data-difficulty'),
+          text: btn.getAttribute('data-text'),
+          ideal: btn.getAttribute('data-ideal')
+        };
+        openModal(true, data);
+      });
+    });
+  });
+  
+  // 4. Delete Confirm Function
+  function confirmDelete(id) {
+    if (confirm('Are you absolutely sure you want to delete this question? This action cannot be undone.')) {
+      document.getElementById('delete-question-id').value = id;
+      document.getElementById('delete-form').submit();
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Start Interview - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="glass-card start-interview-card" id="student-start-card">
+  <h2>Configure Mock Interview</h2>
+  <p>Select your parameters below to generate custom AI questions, tailored specifically to your background and career aspirations.</p>
+  
+  <form action="{{ url_for('interview_session') }}" method="POST">
+    <!-- Job Role Dropdown -->
+    <div class="form-group">
+      <label for="start-role" style="display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-briefcase" style="color: var(--primary-color);"></i> Target Job Role
+      </label>
+      <select id="start-role" name="role" class="form-control" style="appearance: none; background-image: url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2224%22 height%3D%2224%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22%2394A3B8%22 stroke-width%3D%222%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpolyline points%3D%226 9 12 15 18 9%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1.25rem;">
+        <option value="Data Science" {% if user.target_role == 'Data Science' %}selected{% endif %}>Data Science (Machine Learning, SQL, Stats)</option>
+        <option value="Web Dev" {% if user.target_role == 'Web Dev' %}selected{% endif %}>Web Dev (React, CSS, Node, APIs)</option>
+        <option value="Python" {% if user.target_role == 'Python' %}selected{% endif %}>Python (Algorithms, OOP, Backend)</option>
+        <option value="HR" {% if user.target_role == 'HR' %}selected{% endif %}>HR (Behavioral, Leadership, Scenarios)</option>
+      </select>
+    </div>
+    
+    <!-- Difficulty Dropdown -->
+    <div class="form-group">
+      <label for="start-difficulty" style="display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-gauge-high" style="color: var(--primary-color);"></i> Difficulty Level
+      </label>
+      <select id="start-difficulty" name="difficulty" class="form-control" style="appearance: none; background-image: url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2224%22 height%3D%2224%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22%2394A3B8%22 stroke-width%3D%222%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpolyline points%3D%226 9 12 15 18 9%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1.25rem;">
+        <option value="Easy">Easy (Fundamental concepts & terms)</option>
+        <option value="Medium" selected>Medium (Application scenarios & problem solving)</option>
+        <option value="Hard">Hard (Deep systems design & heavy optimization)</option>
+      </select>
+    </div>
+    
+    <!-- Number of Questions -->
+    <div class="form-group" style="margin-bottom: 2.5rem;">
+      <label for="start-questions" style="display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-list-ol" style="color: var(--primary-color);"></i> Number of Questions
+      </label>
+      <select id="start-questions" name="num_questions" class="form-control" style="appearance: none; background-image: url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2224%22 height%3D%2224%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22%2394A3B8%22 stroke-width%3D%222%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpolyline points%3D%226 9 12 15 18 9%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1.25rem;">
+        <option value="5" selected>5 Questions (Short practice, ~10 mins)</option>
+        <option value="10">10 Questions (Standard interview, ~25 mins)</option>
+        <option value="15">15 Questions (Full rigorous drill, ~45 mins)</option>
+      </select>
+    </div>
+    
+    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem;">
+      <i class="fa-solid fa-circle-play"></i> Start Interview
+    </button>
+  </form>
+</div>
+{% endblock %}

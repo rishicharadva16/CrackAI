@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Interview History - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="glass-card" id="student-history-card" style="margin-bottom: 2rem;">
+  <h3 style="font-size: 1.4rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+    <i class="fa-solid fa-history" style="color: var(--primary-color);"></i> Complete Interview History
+  </h3>
+  <p style="color: var(--text-muted); margin-bottom: 2rem; font-size: 0.95rem;">Review all past practice attempts, observe your analytical progression over time, and revisit critical feedback sheets.</p>
+  
+  <div class="table-container">
+    {% if history and history.length > 0 %}
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Job Role</th>
+            <th>Difficulty</th>
+            <th>Questions</th>
+            <th>Duration</th>
+            <th>Score</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history %}
+            <tr>
+              <td style="color: var(--text-muted); font-weight: 500;">{{ item.date }}</td>
+              <td style="font-weight: 600; color: #F8FAFC;">{{ item.role }}</td>
+              <td>
+                <span class="{% if item.difficulty == 'Hard' %}text-rose-400{% elif item.difficulty == 'Medium' %}text-amber-400{% else %}text-emerald-400{% endif %}" style="font-size: 0.9rem; font-weight: 500;">
+                  {{ item.difficulty }}
+                </span>
+              </td>
+              <td style="color: var(--text-muted);">{{ item.num_questions }} Qs</td>
+              <td style="color: var(--text-muted);"><i class="fa-regular fa-clock" style="font-size: 0.8rem; margin-right: 0.25rem;"></i> {{ item.duration }}</td>
+              <td>
+                {% if item.score >= 80 %}
+                  <span class="badge badge-success">{{ item.score }}%</span>
+                {% elif item.score >= 60 %}
+                  <span class="badge badge-warning">{{ item.score }}%</span>
+                {% else %}
+                  <span class="badge badge-danger">{{ item.score }}%</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="/student/result?id={{ item.id }}" class="btn btn-primary" style="padding: 0.45rem 0.9rem; font-size: 0.8rem;">
+                  <i class="fa-solid fa-file-invoice"></i> View Report
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div style="text-align: center; padding: 4rem 1rem; color: var(--text-muted);">
+        <i class="fa-solid fa-folder-open" style="font-size: 3rem; margin-bottom: 1.5rem; display: block; color: var(--primary-color);"></i>
+        <h4 style="font-size: 1.2rem; color: #F8FAFC; margin-bottom: 0.5rem;">No History Available</h4>
+        <p>You have not completed any mock interview sessions yet. Ready to try your first session?</p>
+        <a href="{{ url_for('start_interview') }}" class="btn btn-primary" style="margin-top: 1.5rem;">
+          <i class="fa-solid fa-play"></i> Start Practice Session
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 - Page Not Found | AI Mock Interview Platform</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/public/css/style.css">
+  <style>
+    .error-page {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      background: var(--bg-color);
+      text-align: center;
+    }
+    .error-container {
+      max-width: 560px;
+      animation: fadeInUp 0.6s ease;
+    }
+    .error-code {
+      font-family: 'Poppins', sans-serif;
+      font-size: 8rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--primary-color), var(--success-color));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -4px;
+    }
+    .error-illustration {
+      margin: 0 auto 2rem;
+      width: 200px;
+      height: 200px;
+    }
+    .error-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.025em;
+    }
+    .error-message {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 2rem;
+      max-width: 420px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .error-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .error-footer {
+      margin-top: 3rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .error-footer a {
+      color: var(--primary-color);
+      font-weight: 500;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="error-page">
+    <div class="error-container">
+      <!-- SVG Illustration -->
+      <div class="error-illustration">
+        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation: float 4s ease-in-out infinite;">
+          <!-- Background circle -->
+          <circle cx="100" cy="100" r="90" fill="rgba(79, 70, 229, 0.04)" stroke="rgba(79, 70, 229, 0.1)" stroke-width="1.5"/>
+          <!-- Broken chain link 1 -->
+          <rect x="40" y="70" width="45" height="60" rx="12" fill="none" stroke="var(--primary-color)" stroke-width="3" stroke-dasharray="0" transform="rotate(-10, 62, 100)"/>
+          <!-- Broken chain link 2 -->
+          <rect x="115" y="70" width="45" height="60" rx="12" fill="none" stroke="var(--success-color)" stroke-width="3" transform="rotate(10, 137, 100)"/>
+          <!-- Break indicator -->
+          <line x1="85" y1="90" x2="115" y2="90" stroke="#E2E8F0" stroke-width="2" stroke-dasharray="4 4"/>
+          <line x1="85" y1="110" x2="115" y2="110" stroke="#E2E8F0" stroke-width="2" stroke-dasharray="4 4"/>
+          <!-- Question mark -->
+          <text x="100" y="160" text-anchor="middle" fill="var(--text-muted)" font-family="Poppins, sans-serif" font-size="18" font-weight="600">?</text>
+          <!-- Sparkles -->
+          <circle cx="35" cy="45" r="3" fill="var(--primary-color)" opacity="0.4"/>
+          <circle cx="165" cy="50" r="2" fill="var(--success-color)" opacity="0.5"/>
+          <circle cx="150" cy="160" r="2.5" fill="var(--primary-color)" opacity="0.3"/>
+        </svg>
+      </div>
+
+      <div class="error-code">404</div>
+      <h1 class="error-title">Page Not Found</h1>
+      <p class="error-message">The page you're looking for doesn't exist or has been moved. Let's get you back on track.</p>
+      
+      <div class="error-actions">
+        <a href="/" class="btn btn-primary">
+          <i class="fa-solid fa-house"></i> Go Home
+        </a>
+        <button onclick="history.back()" class="btn btn-secondary">
+          <i class="fa-solid fa-arrow-left"></i> Go Back
+        </button>
+      </div>
+      
+      <div class="error-footer">
+        <p>Think this is a mistake? <a href="/#contact">Contact Support</a></p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

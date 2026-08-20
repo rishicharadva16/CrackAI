@@ -1,0 +1,310 @@
+{% extends 'base.html' %}
+
+{% block title %}User Profile - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="profile-grid" id="student-profile-container">
+  
+  <!-- Left Column: Avatar & Overview Card -->
+  <div class="glass-card profile-card" id="profile-left-overview">
+    <div class="avatar" style="width: 110px; height: 110px; font-size: 2.8rem; border-width: 3px;">
+      {{ user.name[0] | upper }}
+    </div>
+    <h3>{{ user.name }}</h3>
+    <p class="email">{{ user.email }}</p>
+    
+    <div style="margin-top: 0.5rem; margin-bottom: 1.5rem;">
+      <span class="role-pill">
+        <i class="fa-solid fa-crosshairs"></i> Target: {{ user.target_role }}
+      </span>
+    </div>
+    
+    <div style="border-top: 1px dashed rgba(255, 255, 255, 0.08); padding-top: 1.5rem; width: 100%; text-align: left;">
+      <p style="font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span>Joined Date:</span>
+        <strong style="color: #F8FAFC;">{{ user.joined_date | default('2026-01-10') }}</strong>
+      </p>
+      <p style="font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span>Role Group:</span>
+        <strong style="color: #F8FAFC; text-transform: capitalize;">{{ user.role }}</strong>
+      </p>
+      <p style="font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between;">
+        <span>Platform Status:</span>
+        <strong style="color: var(--success-color);"><i class="fa-solid fa-circle-check"></i> Active</strong>
+      </p>
+    </div>
+  </div>
+  
+  <!-- Right Column: Editable Profile Details & Password Section -->
+  <div style="display: flex; flex-direction: column; gap: 2rem;">
+    
+    <!-- Profile Edit Form Card -->
+    <div class="glass-card" id="profile-edit-form">
+      <h3 style="font-size: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-id-card" style="color: var(--primary-color);"></i> Personal Information
+      </h3>
+      
+      {% if success %}
+        <div class="badge badge-success" style="width: 100%; text-align: center; margin-bottom: 1.5rem; padding: 0.75rem;">
+          <i class="fa-solid fa-circle-check"></i> {{ success }}
+        </div>
+      {% endif %}
+      
+      {% if error %}
+        <div class="badge badge-danger" style="width: 100%; text-align: center; margin-bottom: 1.5rem; padding: 0.75rem;">
+          <i class="fa-solid fa-circle-exclamation"></i> {{ error }}
+        </div>
+      {% endif %}
+
+      <form action="{{ url_for('profile') }}" method="POST">
+        <input type="hidden" name="action" value="update_profile">
+        
+        <div class="form-group">
+          <label for="profile-name">Full Name</label>
+          <input type="text" id="profile-name" name="name" class="form-control" value="{{ user.name }}" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="profile-email">Email Address</label>
+          <input type="email" id="profile-email" name="email" class="form-control" value="{{ user.email }}" required>
+        </div>
+        
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label for="profile-target-role">Target Job Role</label>
+          <select id="profile-target-role" name="target_role" class="form-control" style="appearance: none; background-image: url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2224%22 height%3D%2224%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22%2394A3B8%22 stroke-width%3D%222%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpolyline points%3D%226 9 12 15 18 9%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1.25rem;">
+            <option value="Data Science" {% if user.target_role == 'Data Science' %}selected{% endif %}>Data Science</option>
+            <option value="Web Dev" {% if user.target_role == 'Web Dev' %}selected{% endif %}>Web Dev</option>
+            <option value="Python" {% if user.target_role == 'Python' %}selected{% endif %}>Python</option>
+            <option value="HR" {% if user.target_role == 'HR' %}selected{% endif %}>HR</option>
+          </select>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="min-width: 150px;">
+          <i class="fa-solid fa-floppy-disk"></i> Save Changes
+        </button>
+      </form>
+    </div>
+    
+    <!-- Change Password Card -->
+    <div class="glass-card" id="profile-password-form">
+      <h3 style="font-size: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-key" style="color: var(--primary-color);"></i> Change Password
+      </h3>
+      
+      <form action="{{ url_for('profile') }}" method="POST">
+        <input type="hidden" name="action" value="update_password">
+        
+        <div class="form-group">
+          <label for="current-password">Current Password</label>
+          <input type="password" id="current-password" name="current_password" class="form-control" placeholder="••••••••" required>
+        </div>
+        
+        <div class="form-group">
+          <label for="new-password">New Password</label>
+          <input type="password" id="new-password" name="new_password" class="form-control" placeholder="Minimum 6 characters" required>
+        </div>
+        
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label for="confirm-new-password">Confirm New Password</label>
+          <input type="password" id="confirm-new-password" name="confirm_new_password" class="form-control" placeholder="••••••••" required>
+        </div>
+        
+        <button type="submit" class="btn btn-secondary" style="min-width: 150px;">
+          <i class="fa-solid fa-shield-halved"></i> Update Password
+        </button>
+      </form>
+    </div>
+
+    <!-- Resume Section -->
+    <div class="glass-card" id="profile-resume-section">
+      <h3 style="font-size: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-file-lines" style="color: var(--primary-color);"></i> Resume
+      </h3>
+
+      <!-- Upload Area (shown when no resume) -->
+      <div id="resume-upload-area">
+        <div class="resume-dropzone" id="resume-dropzone" style="border: 2px dashed var(--bg-card-border); border-radius: var(--border-radius); padding: 2.5rem 2rem; text-align: center; cursor: pointer; transition: all 0.25s ease; background: rgba(79, 70, 229, 0.02);">
+          <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2.5rem; color: var(--primary-color); margin-bottom: 1rem; display: block;"></i>
+          <p style="font-weight: 600; margin-bottom: 0.5rem;">Drag & drop your resume here</p>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">or click to browse files</p>
+          <span style="display: inline-block; padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.75rem; background: var(--primary-light); color: var(--primary-color); font-weight: 500;">PDF, DOC, DOCX · Max 5MB</span>
+          <input type="file" id="resume-file-input" accept=".pdf,.doc,.docx" style="display: none;">
+        </div>
+
+        <!-- Upload Progress (hidden by default) -->
+        <div id="resume-upload-progress" style="display: none; margin-top: 1.5rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+            <span style="font-size: 0.9rem; font-weight: 500;" id="upload-filename">resume.pdf</span>
+            <span style="font-size: 0.85rem; color: var(--primary-color); font-weight: 600;" id="upload-percent">0%</span>
+          </div>
+          <div style="width: 100%; height: 6px; background: #E2E8F0; border-radius: 3px; overflow: hidden;">
+            <div id="upload-progress-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary-color), var(--success-color)); border-radius: 3px; transition: width 0.3s ease;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Uploaded Resume Info (hidden by default) -->
+      <div id="resume-uploaded-info" style="display: none;">
+        <div style="display: flex; align-items: center; gap: 1rem; padding: 1.25rem; background: #F8FAFC; border: 1px solid var(--bg-card-border); border-radius: var(--border-radius);">
+          <div style="width: 48px; height: 48px; border-radius: 10px; background: var(--danger-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <i class="fa-solid fa-file-pdf" style="font-size: 1.4rem; color: var(--danger-color);"></i>
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <p style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="resume-display-name">resume.pdf</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">
+              <span id="resume-display-size">245 KB</span> · 
+              Uploaded <span id="resume-display-date">Just now</span>
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-shrink: 0;">
+            <button class="btn btn-secondary" id="resume-replace-btn" style="padding: 0.5rem 0.85rem; font-size: 0.8rem;">
+              <i class="fa-solid fa-arrow-rotate-right"></i> Replace
+            </button>
+            <button class="btn btn-danger" id="resume-delete-btn" style="padding: 0.5rem 0.85rem; font-size: 0.8rem;">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coming Soon Placeholders -->
+      <div style="margin-top: 2rem;">
+        <p style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 1rem;">Coming Soon</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem;">
+          <div style="padding: 1.25rem; border: 1px dashed var(--bg-card-border); border-radius: var(--border-radius); text-align: center; opacity: 0.6;">
+            <i class="fa-solid fa-magnifying-glass-chart" style="font-size: 1.3rem; color: var(--primary-color); margin-bottom: 0.5rem; display: block;"></i>
+            <p style="font-size: 0.85rem; font-weight: 600;">Resume Analyzer</p>
+            <p style="font-size: 0.75rem; color: var(--text-muted);">AI-powered insights</p>
+          </div>
+          <div style="padding: 1.25rem; border: 1px dashed var(--bg-card-border); border-radius: var(--border-radius); text-align: center; opacity: 0.6;">
+            <i class="fa-solid fa-bullseye" style="font-size: 1.3rem; color: var(--success-color); margin-bottom: 0.5rem; display: block;"></i>
+            <p style="font-size: 0.85rem; font-weight: 600;">ATS Score</p>
+            <p style="font-size: 0.75rem; color: var(--text-muted);">Compatibility check</p>
+          </div>
+          <div style="padding: 1.25rem; border: 1px dashed var(--bg-card-border); border-radius: var(--border-radius); text-align: center; opacity: 0.6;">
+            <i class="fa-solid fa-comments" style="font-size: 1.3rem; color: var(--warning-color); margin-bottom: 0.5rem; display: block;"></i>
+            <p style="font-size: 0.85rem; font-weight: 600;">Resume Feedback</p>
+            <p style="font-size: 0.75rem; color: var(--text-muted);">Expert suggestions</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const dropzone = document.getElementById('resume-dropzone');
+    const fileInput = document.getElementById('resume-file-input');
+    const uploadArea = document.getElementById('resume-upload-area');
+    const uploadProgress = document.getElementById('resume-upload-progress');
+    const progressBar = document.getElementById('upload-progress-bar');
+    const percentText = document.getElementById('upload-percent');
+    const filenameText = document.getElementById('upload-filename');
+    const uploadedInfo = document.getElementById('resume-uploaded-info');
+    const displayName = document.getElementById('resume-display-name');
+    const displaySize = document.getElementById('resume-display-size');
+    const displayDate = document.getElementById('resume-display-date');
+    const replaceBtn = document.getElementById('resume-replace-btn');
+    const deleteBtn = document.getElementById('resume-delete-btn');
+
+    const validTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ];
+    const maxSize = 5 * 1024 * 1024; // 5MB
+
+    // Click to browse
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    // Drag & Drop
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--primary-color)';
+      dropzone.style.background = 'rgba(79, 70, 229, 0.06)';
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.style.borderColor = 'var(--bg-card-border)';
+      dropzone.style.background = 'rgba(79, 70, 229, 0.02)';
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--bg-card-border)';
+      dropzone.style.background = 'rgba(79, 70, 229, 0.02)';
+      const files = e.dataTransfer.files;
+      if (files.length > 0) handleFile(files[0]);
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
+    });
+
+    function handleFile(file) {
+      // Validate type
+      if (!validTypes.includes(file.type)) {
+        alert('Please upload a PDF, DOC, or DOCX file.');
+        return;
+      }
+      // Validate size
+      if (file.size > maxSize) {
+        alert('File size must be under 5MB.');
+        return;
+      }
+
+      // Show progress
+      filenameText.textContent = file.name;
+      uploadProgress.style.display = 'block';
+      progressBar.style.width = '0%';
+      percentText.textContent = '0%';
+
+      // Simulate upload progress
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.floor(Math.random() * 15) + 5;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          // Show uploaded state
+          setTimeout(() => {
+            uploadArea.style.display = 'none';
+            uploadedInfo.style.display = 'block';
+            displayName.textContent = file.name;
+            displaySize.textContent = formatSize(file.size);
+            displayDate.textContent = 'Just now';
+          }, 300);
+        }
+        progressBar.style.width = progress + '%';
+        percentText.textContent = progress + '%';
+      }, 150);
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    // Replace Resume
+    replaceBtn.addEventListener('click', () => {
+      uploadedInfo.style.display = 'none';
+      uploadArea.style.display = 'block';
+      uploadProgress.style.display = 'none';
+      fileInput.value = '';
+    });
+
+    // Delete Resume
+    deleteBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to delete your resume?')) {
+        uploadedInfo.style.display = 'none';
+        uploadArea.style.display = 'block';
+        uploadProgress.style.display = 'none';
+        fileInput.value = '';
+      }
+    });
+  });
+</script>
+{% endblock %}

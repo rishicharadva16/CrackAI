@@ -1,0 +1,420 @@
+{% extends 'base.html' %}
+
+{% block title %}Dataset Practice - CrackAI{% endblock %}
+
+{% block dashboard_content %}
+<div class="mode-landing" id="dataset-practice-landing">
+  
+  <!-- Mode Header Removed -->
+  <!-- How It Works Grid -->
+  <div style="text-align: center; margin-bottom: 1rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-color); margin: 0;">How Dataset Practice Works</h3>
+  </div>
+  <div class="ai-features-grid" style="margin: 0 auto 1.5rem; gap: 1rem; width: 100%;">
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-bullseye"></i>
+      </div>
+      <h4>1. Choose Your Focus</h4>
+      <p>Select category, difficulty, and number of questions</p>
+    </div>
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-keyboard"></i>
+      </div>
+      <h4>2. Answer Questions</h4>
+      <p>Type detailed answers with a timer for each question</p>
+    </div>
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-ranking-star"></i>
+      </div>
+      <h4>3. Get Graded</h4>
+      <p>Receive similarity scores against ideal answers</p>
+    </div>
+  </div>
+
+  <!-- My Uploaded Materials -->
+  <div class="glass-card mode-config-card" style="margin: 0 auto 1.5rem; width: 100%; max-width: 100%; padding: 1.5rem 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h2 style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-color); margin: 0; font-size: 1.5rem;">
+        <i class="fa-solid fa-cloud-arrow-up" style="color: var(--success-color);"></i>
+        My Custom Datasets
+      </h2>
+      <button class="btn btn-primary" id="open-upload-modal-btn" style="background: var(--success-color); border: none; padding: 0.5rem 1rem;">
+        <i class="fa-solid fa-plus"></i> Upload Material
+      </button>
+    </div>
+    
+    {% if datasets and datasets.length > 0 %}
+      <div class="admin-table-wrapper" style="margin-top: 1rem; border: 1px solid var(--bg-card-border); border-radius: 8px; overflow: hidden;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead style="background: rgba(0,0,0,0.2);">
+            <tr>
+              <th style="padding: 0.75rem 1rem; text-align: left; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--bg-card-border);">Filename</th>
+              <th style="padding: 0.75rem 1rem; text-align: left; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--bg-card-border);">Date</th>
+              <th style="padding: 0.75rem 1rem; text-align: left; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--bg-card-border);">Questions</th>
+              <th style="padding: 0.75rem 1rem; text-align: right; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--bg-card-border);">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ds in datasets %}
+            <tr style="border-bottom: 1px solid var(--bg-card-border);">
+              <td style="padding: 0.75rem 1rem;"><strong>{{ ds.filename }}</strong></td>
+              <td style="padding: 0.75rem 1rem; color: var(--text-muted);">{{ ds.date }}</td>
+              <td style="padding: 0.75rem 1rem;"><span class="badge" style="background: rgba(13, 148, 136, 0.1); color: var(--success-color); padding: 0.25rem 0.5rem; border-radius: 4px; font-weight: 600; font-size: 0.8rem;">{{ ds.count }} Qs</span></td>
+              <td style="padding: 0.75rem 1rem; text-align: right;">
+                <form action="/student/datasets/delete" method="POST" style="display: inline-block;" onsubmit="return confirm('Delete this dataset?');">
+                  <input type="hidden" name="id" value="{{ ds.id }}">
+                  <button type="submit" class="action-btn danger" style="background: transparent; border: none; color: var(--danger-color); cursor: pointer; padding: 0.25rem;">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 2rem 1rem; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px dashed var(--bg-card-border);">
+        <i class="fa-solid fa-folder-open" style="font-size: 2rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+        <p style="color: var(--text-muted); margin: 0;">You haven't uploaded any custom practice materials yet.</p>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.25rem;">Upload PDF, JSON, or CSV files to practice from them.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Config Card -->
+  <div class="glass-card mode-config-card" style="margin: 0 auto; width: 100%; max-width: 100%; padding: 1.5rem 2rem;">
+    <h2 style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem; color: var(--text-color);">
+      <i class="fa-solid fa-sliders" style="color: var(--success-color);"></i>
+      Configure Practice Session
+    </h2>
+    <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.95rem;">Select your parameters to generate a tailored practice session from our dataset.</p>
+
+    <form action="/student/practice/session" method="POST" id="practice-config-form">
+      
+      <!-- Specific Dataset (Optional) -->
+      {% if datasets and datasets.length > 0 %}
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="practice-dataset" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+          <i class="fa-solid fa-file-csv" style="color: var(--success-color);"></i> Specific Dataset (Optional)
+        </label>
+        <select id="practice-dataset" name="dataset_id" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+          <option value="">-- Practice from Category (Below) --</option>
+          {% for ds in datasets %}
+            <option value="{{ ds.id }}">{{ ds.filename }} ({{ ds.count }} Qs)</option>
+          {% endfor %}
+        </select>
+        <small style="color: var(--text-muted); display: block; margin-top: 0.25rem;">Selecting a dataset overrides the category and difficulty options.</small>
+      </div>
+      {% endif %}
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+        <!-- Category/Role -->
+        <div class="form-group" id="category-group" style="margin-bottom: 0;">
+          <label for="practice-role" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+            <i class="fa-solid fa-briefcase" style="color: var(--success-color);"></i> Question Category
+          </label>
+          <select id="practice-role" name="role" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if user.target_role == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Difficulty -->
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="practice-difficulty" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+            <i class="fa-solid fa-gauge-high" style="color: var(--success-color);"></i> Difficulty Level
+          </label>
+          <select id="practice-difficulty" name="difficulty" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+            <option value="Easy">Easy — Fundamental concepts</option>
+            <option value="Medium" selected>Medium — Application & solving</option>
+            <option value="Hard">Hard — Deep systems design</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Number of Questions -->
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label for="practice-num" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+          <i class="fa-solid fa-list-ol" style="color: var(--success-color);"></i> Number of Questions
+        </label>
+        <select id="practice-num" name="num_questions" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
+          <option value="5" selected>5 Questions — Quick practice (~10 mins)</option>
+          <option value="10">10 Questions — Standard session (~25 mins)</option>
+          <option value="15">15 Questions — Full drill (~45 mins)</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block ai-start-btn" style="padding: 0.8rem; font-size: 1.05rem; font-weight: 600; background: linear-gradient(135deg, var(--success-color), #0F766E); border: none; box-shadow: 0 8px 16px rgba(13,148,136,0.2); border-radius: var(--border-radius); color: white;" id="start-practice-btn">
+        <i class="fa-solid fa-circle-play"></i> Start Practice Session
+      </button>
+    </form>
+  </div>
+
+  <!-- How It Works Removed -->
+</div>
+
+<!-- Modal: Upload Dataset -->
+<div class="modal" id="upload-modal">
+  <div class="glass-card modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-upload" style="color: var(--success-color);"></i> Upload Material
+      </h3>
+      <button class="modal-close" id="close-upload-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    
+    <form id="upload-dataset-form">
+      <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
+        Upload a <strong style="color: var(--success-color);">CSV, JSON, or PDF</strong> file. PDFs will extract text and open a Review window.
+      </p>
+      
+      <div class="form-group">
+        <label for="dataset-file">Select File</label>
+        <input type="file" id="dataset-file" name="dataset" class="form-control" accept=".csv,.json,.pdf" required>
+      </div>
+      
+      <div class="modal-footer" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--bg-card-border);">
+        <button type="button" class="btn btn-secondary" id="cancel-upload-modal-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submit-upload-btn" style="background: var(--success-color);">
+          <span id="upload-btn-text">Upload & Process</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Draft & Review -->
+<div class="modal" id="draft-review-modal">
+  <div class="glass-card modal-content" style="max-width: 800px; max-height: 90vh; display: flex; flex-direction: column;">
+    <div class="modal-header">
+      <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-list-check" style="color: var(--success-color);"></i> Review Extracted Questions
+      </h3>
+      <button class="modal-close" id="close-draft-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    
+    <p id="draft-review-msg" style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1rem;">
+      We extracted these questions from your material. Please review and edit them. Delete any rows that are incorrect.
+    </p>
+    
+    <div style="flex: 1; overflow-y: auto; padding-right: 0.5rem; margin-bottom: 1.5rem;">
+      <div id="draft-questions-container" style="display: flex; flex-direction: column; gap: 1rem;">
+        <!-- Draft questions injected here -->
+      </div>
+    </div>
+    
+    <div class="modal-footer" style="padding-top: 1rem; border-top: 1px solid var(--bg-card-border);">
+      <button type="button" class="btn btn-secondary" id="cancel-draft-modal-btn">Cancel</button>
+      <button type="button" class="btn btn-primary" id="approve-drafts-btn" style="background: var(--success-color);">
+        Approve & Save All
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const datasetSelect = document.getElementById('practice-dataset');
+    const roleSelect = document.getElementById('practice-role');
+    const diffSelect = document.getElementById('practice-difficulty');
+    
+    if (datasetSelect) {
+      datasetSelect.addEventListener('change', (e) => {
+        const isDatasetSelected = e.target.value !== '';
+        roleSelect.disabled = isDatasetSelected;
+        diffSelect.disabled = isDatasetSelected;
+        
+        if (isDatasetSelected) {
+          roleSelect.parentElement.style.opacity = '0.5';
+          diffSelect.parentElement.style.opacity = '0.5';
+        } else {
+          roleSelect.parentElement.style.opacity = '1';
+          diffSelect.parentElement.style.opacity = '1';
+        }
+      });
+    }
+
+    // Upload Dataset Modals Logic
+    const uploadModal = document.getElementById('upload-modal');
+    const draftModal = document.getElementById('draft-review-modal');
+    const openUploadBtn = document.getElementById('open-upload-modal-btn');
+    
+    if (openUploadBtn) {
+      openUploadBtn.addEventListener('click', () => uploadModal.classList.add('active'));
+    }
+    document.getElementById('close-upload-modal-btn').addEventListener('click', () => uploadModal.classList.remove('active'));
+    document.getElementById('cancel-upload-modal-btn').addEventListener('click', () => uploadModal.classList.remove('active'));
+    document.getElementById('close-draft-modal-btn').addEventListener('click', () => draftModal.classList.remove('active'));
+    document.getElementById('cancel-draft-modal-btn').addEventListener('click', () => draftModal.classList.remove('active'));
+
+    const uploadForm = document.getElementById('upload-dataset-form');
+    const uploadBtnText = document.getElementById('upload-btn-text');
+    let currentUploadId = null;
+    let currentFilename = null;
+
+    if (uploadForm) {
+      uploadForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById('dataset-file');
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('dataset', file);
+
+        uploadBtnText.textContent = 'Processing...';
+        const submitBtn = document.getElementById('submit-upload-btn');
+        submitBtn.disabled = true;
+
+        try {
+          const response = await fetch('/student/datasets/upload', {
+            method: 'POST',
+            body: formData
+          });
+          
+          const data = await response.json();
+          
+          if (response.ok) {
+            uploadModal.classList.remove('active');
+            
+            if (data.type === 'draft') {
+              currentUploadId = data.uploadId || null;
+              currentFilename = data.filename || null;
+              renderDrafts(data.drafts, data.message);
+              draftModal.classList.add('active');
+            } else {
+              alert(data.message);
+              window.location.reload();
+            }
+          } else {
+            alert('Error: ' + data.message);
+          }
+        } catch (err) {
+          console.error(err);
+          alert('Upload failed. Check your connection.');
+        } finally {
+          uploadBtnText.textContent = 'Upload & Process';
+          submitBtn.disabled = false;
+          uploadForm.reset();
+        }
+      });
+    }
+
+    function renderDrafts(drafts, customMessage) {
+      const container = document.getElementById('draft-questions-container');
+      container.innerHTML = '';
+      
+      const msgEl = document.getElementById('draft-review-msg');
+      if (customMessage) msgEl.innerHTML = customMessage;
+
+      if (drafts.length === 0) {
+        container.innerHTML = '<p style="color: var(--danger-color);">No questions could be extracted from this file.</p>';
+        return;
+      }
+      
+      drafts.forEach((draft) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 1rem; position: relative; background: var(--bg-card);';
+        
+        card.innerHTML = `
+          <button type="button" class="btn btn-sm danger" style="position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.25rem 0.5rem; background: transparent; border: 1px solid var(--danger-color); color: var(--danger-color);" onclick="this.parentElement.remove()" title="Delete this draft">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem; padding-right: 2.5rem;">
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-color);">Role</label>
+              <select class="form-control draft-role" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+                <option value="Software" ${draft.role==='Software'?'selected':''}>Software</option>
+                <option value="Data Science" ${draft.role==='Data Science'?'selected':''}>Data Science</option>
+                <option value="Web Dev" ${draft.role==='Web Dev'?'selected':''}>Web Dev</option>
+                <option value="Python" ${draft.role==='Python'?'selected':''}>Python</option>
+                <option value="HR" ${draft.role==='HR'?'selected':''}>HR</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-color);">Difficulty</label>
+              <select class="form-control draft-diff" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+                <option value="Easy" ${draft.difficulty==='Easy'?'selected':''}>Easy</option>
+                <option value="Medium" ${draft.difficulty==='Medium'?'selected':''}>Medium</option>
+                <option value="Hard" ${draft.difficulty==='Hard'?'selected':''}>Hard</option>
+              </select>
+            </div>
+          </div>
+          
+          <div style="margin-bottom: 0.5rem;">
+            <label style="font-size: 0.8rem; font-weight: 600; color: var(--primary-color);">Question</label>
+            <textarea class="form-control draft-text" rows="2" style="font-size: 0.9rem;">${draft.text}</textarea>
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600; color: var(--success-color);">Ideal Answer</label>
+            <textarea class="form-control draft-ideal" rows="3" style="font-size: 0.9rem;">${draft.ideal}</textarea>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    const approveBtn = document.getElementById('approve-drafts-btn');
+    if (approveBtn) {
+      approveBtn.addEventListener('click', async () => {
+        const container = document.getElementById('draft-questions-container');
+        const cards = container.children;
+        const approvedDrafts = [];
+        
+        for (let card of cards) {
+          if (card.tagName === 'P') continue;
+          approvedDrafts.push({
+            role: card.querySelector('.draft-role').value,
+            difficulty: card.querySelector('.draft-diff').value,
+            text: card.querySelector('.draft-text').value,
+            ideal: card.querySelector('.draft-ideal').value,
+            source: 'pdf'
+          });
+        }
+        
+        if (approvedDrafts.length === 0) {
+          alert('No drafts to save.');
+          return;
+        }
+        
+        approveBtn.textContent = 'Saving...';
+        approveBtn.disabled = true;
+        
+        try {
+          const payload = { 
+            drafts: approvedDrafts,
+            uploadId: currentUploadId,
+            filename: currentFilename
+          };
+          const response = await fetch('/student/datasets/approve-draft', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          
+          const data = await response.json();
+          if (response.ok) {
+            alert(data.message);
+            window.location.reload();
+          } else {
+            alert('Error: ' + data.message);
+            approveBtn.textContent = 'Approve & Save All';
+            approveBtn.disabled = false;
+          }
+        } catch (err) {
+          console.error(err);
+          alert('Failed to save drafts.');
+          approveBtn.textContent = 'Approve & Save All';
+          approveBtn.disabled = false;
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

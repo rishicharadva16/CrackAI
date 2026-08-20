@@ -1,0 +1,551 @@
+{% extends 'base.html' %}
+
+{% block title %}Google Drive Hub - AI Mock Interview Platform{% endblock %}
+
+{% block head %}
+<style>
+  /* Extra styling for premium Google Drive cards & actions */
+  .drive-connected-badge {
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--success-color);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    border-radius: 9999px;
+    padding: 0.35rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .drive-disconnected-badge {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger-color);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    border-radius: 9999px;
+    padding: 0.35rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .loading-spinner {
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border-left-color: #fff;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .drive-hidden {
+    display: none !important;
+  }
+  .drive-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .drive-header h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+  
+  <!-- Page Header -->
+  <div class="drive-header">
+    <div>
+      <h1>
+        <i class="fa-brands fa-google-drive" style="color: #4285F4;"></i>
+        Google Drive Integration
+      </h1>
+      <p style="color: var(--text-muted); font-size: 1.05rem;">
+        Seamlessly export interview feedback, generate study plans, and access your prep files.
+      </p>
+    </div>
+    
+    <!-- Connection Status Badge -->
+    <div id="connection-status-container">
+      <span class="drive-disconnected-badge">
+        <i class="fa-solid fa-circle-dot animate-pulse"></i> Checking connection...
+      </span>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN (Shown if not logged in) -->
+  <div id="drive-auth-card" class="glass-card" style="text-align: center; max-width: 600px; margin: 4rem auto; padding: 3rem 2rem; display: block;">
+    <div style="display: flex; justify-content: center; margin-bottom: 1.5rem;">
+      <div style="width: 80px; height: 80px; background: rgba(66, 133, 244, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(66, 133, 244, 0.2);">
+        <i class="fa-brands fa-google-drive" style="font-size: 2.5rem; color: #4285F4;"></i>
+      </div>
+    </div>
+    <h2 style="font-size: 1.75rem; margin-bottom: 1rem;">Connect your Google Drive</h2>
+    <p style="color: var(--text-muted); margin-bottom: 2.5rem; font-size: 1.05rem; line-height: 1.6;">
+      Unlock the ability to automatically save your graded interview assessments, generate AI study plans directly in Sheets, and access your resumes directly within the platform.
+    </p>
+    
+    <!-- GSI Styled Button -->
+    <button onclick="handleDriveLogin()" class="btn" style="background-color: white; color: #333; border: 1px solid #ddd; border-radius: 4px; font-weight: 600; padding: 0.8rem 1.5rem; font-size: 1.1rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; width: 100%; max-width: 300px; margin: 0 auto; box-shadow: 0 2px 4px rgba(0,0,0,0.05); cursor: pointer;">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google Logo" style="width: 24px; height: 24px;" />
+      <span>Connect Google Drive</span>
+    </button>
+  </div>
+
+  <!-- MAIN DRIVE INTERFACE (Shown if logged in) -->
+  <div id="drive-dashboard" class="dashboard-grid" style="display: none; grid-template-columns: 2fr 1fr; align-items: start;" data-grid-display="grid">
+    
+    <!-- Left column: Connection info & Export status -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      
+      <!-- AI Generators Row -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        <!-- Study Plan Card -->
+        <div class="glass-card" style="border-top: 4px solid var(--success-color); display: flex; flex-direction: column; height: 100%;">
+          <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-solid fa-file-excel" style="color: var(--success-color);"></i> AI Study Plan
+          </h3>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; flex-grow: 1;">
+            We will analyze your past weaknesses and generate a custom 7-day study plan directly to your Google Drive as a Spreadsheet.
+          </p>
+          <button id="btn-generate-plan" onclick="generateStudyPlan()" class="btn btn-primary" style="width: 100%; background-color: var(--success-color); margin-top: auto;">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Sheets Plan
+          </button>
+        </div>
+
+        <!-- Portfolio Card -->
+        <div class="glass-card" style="border-top: 4px solid #3b82f6; display: flex; flex-direction: column; height: 100%;">
+          <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fa-solid fa-file-word" style="color: #3b82f6;"></i> Skill Portfolio
+          </h3>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; flex-grow: 1;">
+            Compile your highest scoring interviews (>70%) into a professional, verifiable Portfolio saved directly to Google Docs.
+          </p>
+          <button id="btn-generate-portfolio" onclick="generatePortfolio()" class="btn btn-primary" style="width: 100%; background-color: #3b82f6; margin-top: auto;">
+            <i class="fa-solid fa-award"></i> Generate Docs Portfolio
+          </button>
+        </div>
+      </div>
+
+      <!-- List of Past Interviews to Export -->
+      <div class="glass-card">
+        <h3 style="font-size: 1.25rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-file-export" style="color: var(--primary-color);"></i> Export Assessments
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
+          Save your granular, AI-assessed interview results directly into your Drive's "AI Mock Interviews" folder in neat Markdown formats.
+        </p>
+        
+        <div class="table-container">
+          {% if history and history.length > 0 %}
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Role / Focus</th>
+                  <th>Difficulty</th>
+                  <th>Score</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in history %}
+                  <tr>
+                    <td style="color: var(--text-muted);">{{ item.date }}</td>
+                    <td style="font-weight: 500;">{{ item.role }}</td>
+                    <td>
+                      <span style="font-size: 0.85rem;" class="{% if item.difficulty == 'Hard' %}text-rose-400{% elif item.difficulty == 'Medium' %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                        {{ item.difficulty }}
+                      </span>
+                    </td>
+                    <td>
+                      {% if item.score >= 80 %}
+                        <span class="badge badge-success">{{ item.score }}%</span>
+                      {% elif item.score >= 60 %}
+                        <span class="badge badge-warning">{{ item.score }}%</span>
+                      {% else %}
+                        <span class="badge badge-danger">{{ item.score }}%</span>
+                      {% endif %}
+                    </td>
+                    <td style="text-align: right;">
+                      <div id="action-cell-{{ item.id }}">
+                        <button onclick="exportInterviewToDrive('{{ item.id }}')" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                          <i class="fa-solid fa-cloud-arrow-up"></i> Export
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+              <i class="fa-solid fa-hourglass-empty" style="font-size: 2.5rem; margin-bottom: 1rem;"></i>
+              <p>You haven't completed any interviews yet. Complete one to export!</p>
+              <a href="{{ url_for('start_interview') }}" class="btn btn-primary" style="margin-top: 1rem;">Start Interview</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    
+    <!-- Right column: Study materials in Google Drive -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+      
+      <!-- Active Account Widget -->
+      <div class="glass-card">
+        <h3 style="font-size: 1.1rem; margin-bottom: 1rem;">Google Account</h3>
+        <div style="display: flex; align-items: center; gap: 1rem; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+          <div id="google-avatar" style="width: 45px; height: 45px; background: var(--primary-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; overflow: hidden; flex-shrink: 0;">
+            G
+          </div>
+          <div style="overflow: hidden;">
+            <h4 id="google-name" style="font-weight: 500; font-size: 1rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Connected User</h4>
+            <p id="google-email" style="color: var(--text-muted); font-size: 0.85rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">loading...</p>
+          </div>
+        </div>
+        <button onclick="handleDriveLogout()" class="btn btn-outline" style="width: 100%; color: var(--danger-color); border-color: rgba(239, 68, 68, 0.3);">
+          <i class="fa-solid fa-right-from-bracket"></i> Disconnect Google Account
+        </button>
+      </div>
+
+      <!-- Google Drive Prep Files Explorer -->
+      <div class="glass-card" style="height: 500px; display: flex; flex-direction: column;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-brands fa-google-drive" style="color: var(--success-color);"></i> Prep Documents
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+          Quick-access list of PDF, Doc, and Text prep guides or resumes saved in your Google Drive.
+        </p>
+        
+        <div id="prep-files-list" style="flex: 1; overflow-y: auto; padding-right: 0.5rem;">
+          <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+            <i class="fa-solid fa-spinner animate-spin" style="font-size: 2rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
+            <p style="font-size: 0.9rem;">Scanning Google Drive...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SDK Load & Operations Scripts -->
+<script src="/public/js/drive-auth.js?v=3"></script>
+<script>
+  // On DOM loaded, initialize Auth listener
+  document.addEventListener('DOMContentLoaded', () => {
+    // Try initializing and setting listener
+    DriveAuth.initFirebase().then(() => {
+      DriveAuth.onGoogleAuthStateChanged(handleAuthStateChanged);
+    }).catch(err => {
+      console.error("Failed to load Firebase Auth SDK:", err);
+      // Fallback
+      document.getElementById('connection-status-container').innerHTML = `
+        <span class="drive-disconnected-badge text-xs">
+          <i class="fa-solid fa-triangle-exclamation"></i> Integration Unconfigured
+        </span>
+      `;
+    });
+  });
+
+  // Handle changes in OAuth Sign In status
+  function handleAuthStateChanged(user, token) {
+    const statusContainer = document.getElementById('connection-status-container');
+    const authCard = document.getElementById('drive-auth-card');
+    const dashboard = document.getElementById('drive-dashboard');
+    
+    if (user && token) {
+      // Logged in!
+      statusContainer.innerHTML = `
+        <span class="drive-connected-badge">
+          <i class="fa-solid fa-circle-check"></i> Connected
+        </span>
+      `;
+      authCard.style.display = 'none';
+      dashboard.style.display = 'grid';
+      
+      // Update account widget
+      document.getElementById('google-name').textContent = user.displayName || 'Google Drive User';
+      document.getElementById('google-email').textContent = user.email || 'Authorized';
+      if (user.photoURL) {
+        document.getElementById('google-avatar').innerHTML = `<img src="${user.photoURL}" referrerPolicy="no-referrer" style="width: 100%; height: 100%; object-fit: cover;" />`;
+      } else if (user.displayName) {
+        document.getElementById('google-avatar').textContent = user.displayName[0].toUpperCase();
+      }
+      
+      // Load files list from Google Drive
+      loadPrepFiles();
+    } else {
+      // Logged out
+      statusContainer.innerHTML = `
+        <span class="drive-disconnected-badge">
+          <i class="fa-solid fa-circle-xmark"></i> Disconnected
+        </span>
+      `;
+      authCard.style.display = 'block';
+      dashboard.style.display = 'none';
+    }
+  }
+
+  // Action: Trigger login
+  async function handleDriveLogin() {
+    try {
+      await DriveAuth.signInWithGoogleDrive();
+    } catch (err) {
+      alert("Sign in failed. Ensure popups are allowed and try again: " + err.message);
+    }
+  }
+
+  // Action: Trigger logout
+  async function handleDriveLogout() {
+    const confirmLogout = window.confirm("Disconnect Google Drive integration?");
+    if (confirmLogout) {
+      await DriveAuth.signOutGoogleDrive();
+    }
+  }
+
+  // Action: Load files list
+  async function loadPrepFiles() {
+    const listContainer = document.getElementById('prep-files-list');
+    try {
+      const response = await DriveAuth.listGoogleDrivePrepFiles();
+      const files = response.files || [];
+      
+      if (files.length === 0) {
+        listContainer.innerHTML = `
+          <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+            <i class="fa-solid fa-file-circle-exclamation" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+            <p style="font-size: 0.9rem; font-weight: 500;">No prep files found</p>
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Upload resumes or PDFs to your Google Drive.</p>
+          </div>
+        `;
+        return;
+      }
+      
+      let html = '';
+      files.forEach(file => {
+        const dateStr = file.modifiedTime ? new Date(file.modifiedTime).toLocaleDateString() : 'N/A';
+        // Select custom visual icons for files
+        let iconHtml = '<i class="fa-solid fa-file" style="color: var(--text-muted);"></i>';
+        if (file.mimeType.includes('pdf')) {
+          iconHtml = '<i class="fa-solid fa-file-pdf" style="color: #ef4444;"></i>';
+        } else if (file.mimeType.includes('document')) {
+          iconHtml = '<i class="fa-solid fa-file-word" style="color: #3b82f6;"></i>';
+        } else if (file.mimeType.includes('text') || file.mimeType.includes('markdown')) {
+          iconHtml = '<i class="fa-solid fa-file-lines" style="color: #14b8a6;"></i>';
+        }
+        
+        html += `
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; gap: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+            <div style="display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0;">
+              <span style="font-size: 1.1rem; margin-top: 0.1rem;">${iconHtml}</span>
+              <div style="min-width: 0;">
+                <p style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; color: #f1f5f9;" title="${file.name}">${file.name}</p>
+                <p style="font-size: 0.7rem; color: var(--text-muted); margin: 0;">Modified: ${dateStr}</p>
+              </div>
+            </div>
+            <a href="${file.webViewLink}" target="_blank" class="btn btn-secondary" style="flex-shrink: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; background: rgba(139, 92, 246, 0.1); color: #a78bfa; border: none;">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+          </div>
+        `;
+      });
+      listContainer.innerHTML = html;
+    } catch (err) {
+      console.error("Error loading files list:", err);
+      listContainer.innerHTML = `
+        <div style="text-align: center; padding: 3rem 1rem; color: #ef4444;">
+          <i class="fa-solid fa-circle-exclamation" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+          <p style="font-size: 0.85rem;">Failed to list Drive files</p>
+          <button onclick="loadPrepFiles()" style="font-size: 0.75rem; text-decoration: underline; color: #a78bfa; margin-top: 0.5rem; background: none; border: none; cursor: pointer;">Retry</button>
+        </div>
+      `;
+    }
+  }
+
+  // Action: Export a single interview feedback
+  async function exportInterviewToDrive(attemptId) {
+    const actionCell = document.getElementById(`action-cell-${attemptId}`);
+    const originalContent = actionCell.innerHTML;
+    
+    try {
+      actionCell.innerHTML = `
+        <div class="flex items-center gap-1.5 text-xs text-violet-400 font-medium">
+          <div class="loading-spinner"></div>
+          <span>Exporting...</span>
+        </div>
+      `;
+      
+      // 1. Fetch detailed interview content from server
+      const fetchResponse = await fetch(`/api/student/interview/${attemptId}`);
+      if (!fetchResponse.ok) {
+        throw new Error("Failed to load interview report from platform.");
+      }
+      const attempt = await fetchResponse.json();
+      const feedback = attempt.details;
+      
+      // 2. Format a gorgeous Markdown content body
+      const fileName = `AI_Interview_Feedback_${attempt.role.replace(/\s+/g, '_')}_${attempt.difficulty}_${attempt.date}.md`;
+      const markdownContent = generateMarkdownReport(attempt);
+      
+      // 3. Make sure Folder "AI Mock Interviews" exists in Google Drive
+      const folderId = await DriveAuth.getOrCreateFolder('AI Mock Interviews');
+      
+      // 4. Create the file in that folder
+      const result = await DriveAuth.createMarkdownFileInFolder(folderId, fileName, markdownContent);
+      
+      if (!result.id) {
+        throw new Error("Created file succeeded but file ID is blank.");
+      }
+      
+      // 5. Success UI state
+      actionCell.innerHTML = `
+        <div class="flex items-center gap-1.5 text-xs">
+          <span class="text-emerald-400 font-medium flex items-center gap-1">
+            <i class="fa-solid fa-circle-check"></i> Exported
+          </span>
+          <a href="${result.webViewLink}" target="_blank" class="text-violet-400 hover:underline">
+            View
+          </a>
+        </div>
+      `;
+    } catch (err) {
+      console.error("Export interview error:", err);
+      alert("Failed to export assessment: " + err.message);
+      actionCell.innerHTML = originalContent;
+    }
+  }
+
+  // Generates formatting for export files
+  function generateMarkdownReport(attempt) {
+    const details = attempt.details;
+    let md = `# AI Mock Interview Feedback Report\n\n`;
+    md += `**Role Focus:** ${attempt.role}\n`;
+    md += `**Difficulty Level:** ${attempt.difficulty}\n`;
+    md += `**Assessment Date:** ${attempt.date}\n`;
+    md += `**Overall Score:** ${attempt.score}%\n\n`;
+    md += `---\n\n`;
+    
+    md += `## 🌟 Core Strengths\n`;
+    if (details.strengths && details.strengths.length > 0) {
+      details.strengths.forEach(s => {
+        md += `- ${s}\n`;
+      });
+    } else {
+      md += `- Strong structural outline and clear communication.\n`;
+    }
+    md += `\n`;
+    
+    md += `## ⚠️ Gaps & Weaknesses\n`;
+    if (details.weaknesses && details.weaknesses.length > 0) {
+      details.weaknesses.forEach(w => {
+        md += `- ${w}\n`;
+      });
+    } else {
+      md += `- Review complexity boundaries (Big O) and add detailed parameters.\n`;
+    }
+    md += `\n`;
+    
+    md += `---\n\n`;
+    md += `## 📝 Detailed Question Breakdown\n\n`;
+    
+    if (details.questions_feedback && details.questions_feedback.length > 0) {
+      details.questions_feedback.forEach((item, index) => {
+        md += `### Q${index + 1}: ${item.question}\n`;
+        md += `**AI Similarity Match:** ${item.similarity}%\n\n`;
+        md += `#### Your Answer:\n> ${item.user_answer || "*(No answer provided)*"}\n\n`;
+        md += `#### AI Assessment & Feedback:\n> ${item.feedback}\n\n`;
+        md += `#### Model Answer Guidelines:\n> ${item.ideal_guide}\n\n`;
+        md += `---\n\n`;
+      });
+    }
+    
+    md += `\n*Report automatically compiled and saved from the AI Mock Interview Platform.*`;
+    return md;
+  }
+
+  // Action: Generate Study Plan (CSV to Google Sheets)
+  async function generateStudyPlan() {
+    const btn = document.getElementById('btn-generate-plan');
+    const originalContent = btn.innerHTML;
+    
+    try {
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Generating...`;
+      btn.disabled = true;
+      
+      const response = await fetch('/api/student/generate-study-plan');
+      if (!response.ok) throw new Error(await response.text());
+      const csvContent = await response.text();
+      
+      const folderId = await DriveAuth.getOrCreateFolder('AI Mock Interviews');
+      const fileName = `Study_Plan_${new Date().toISOString().split('T')[0]}`;
+      
+      const result = await DriveAuth.uploadCsvAsSheet(folderId, fileName, csvContent);
+      
+      btn.innerHTML = `<i class="fa-solid fa-check"></i> Created Sheet`;
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-success');
+      
+      setTimeout(() => {
+        btn.innerHTML = originalContent;
+        btn.disabled = false;
+        btn.classList.add('btn-primary');
+        btn.classList.remove('btn-success');
+        window.open(result.webViewLink, '_blank');
+      }, 2000);
+      
+    } catch (err) {
+      console.error(err);
+      alert("Failed to generate study plan: " + err.message);
+      btn.innerHTML = originalContent;
+      btn.disabled = false;
+    }
+  }
+
+  // Action: Generate Portfolio (HTML to Google Docs)
+  async function generatePortfolio() {
+    const btn = document.getElementById('btn-generate-portfolio');
+    const originalContent = btn.innerHTML;
+    
+    try {
+      btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Compiling...`;
+      btn.disabled = true;
+      
+      const response = await fetch('/api/student/generate-portfolio');
+      if (!response.ok) throw new Error(await response.text());
+      const htmlContent = await response.text();
+      
+      const folderId = await DriveAuth.getOrCreateFolder('AI Mock Interviews');
+      const fileName = `Skill_Portfolio_${new Date().toISOString().split('T')[0]}`;
+      
+      const result = await DriveAuth.uploadHtmlAsDoc(folderId, fileName, htmlContent);
+      
+      btn.innerHTML = `<i class="fa-solid fa-check"></i> Created Doc`;
+      
+      setTimeout(() => {
+        btn.innerHTML = originalContent;
+        btn.disabled = false;
+        window.open(result.webViewLink, '_blank');
+      }, 2000);
+      
+    } catch (err) {
+      console.error(err);
+      alert("Failed to generate portfolio: " + err.message);
+      btn.innerHTML = originalContent;
+      btn.disabled = false;
+    }
+  }
+</script>
+{% endblock %}

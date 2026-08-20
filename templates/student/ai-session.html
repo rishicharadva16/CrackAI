@@ -1,0 +1,685 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Interview Session - CrackAI{% endblock %}
+
+{% block dashboard_content %}
+<div class="ai-session-page" id="ai-session-container">
+  
+  <!-- Top Bar -->
+  <div class="session-top">
+    <div>
+      <h2 style="display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+        <i class="fa-solid fa-robot" style="color: var(--success-color);"></i>
+        <span>AI Interview — {{ role }}</span>
+        <span class="session-mode-badge badge-ai">AI</span>
+        {% if company and company != 'General' %}
+        <span style="font-size: 0.8rem; font-weight: normal; color: #a78bfa; background: rgba(139,92,246,0.1); padding: 0.2rem 0.6rem; border-radius: 10px; margin-left: 0.25rem;">
+          <i class="fa-solid fa-building"></i> {{ company }}
+        </span>
+        {% endif %}
+        <span style="font-size: 0.9rem; font-weight: normal; color: var(--text-muted); background: rgba(13,148,136,0.08); padding: 0.2rem 0.6rem; border-radius: 10px; margin-left: 0.25rem;">
+          {{ difficulty }} · {{ experience }}
+        </span>
+      </h2>
+    </div>
+    
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <!-- Voice Toggle -->
+      <button class="btn btn-outline" id="btn-toggle-tts" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-color: var(--bg-card-border); color: var(--text-muted); display: none;" title="Toggle AI voice">
+        <i class="fa-solid fa-volume-high"></i>
+      </button>
+      <!-- Timer -->
+      <div class="countdown-timer" id="session-countdown" title="Time remaining">
+        <i class="fa-regular fa-clock"></i>
+        <span id="timer-text">03:00</span>
+      </div>
+      <button class="btn btn-secondary" id="btn-exit-ai" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+        <i class="fa-solid fa-right-from-bracket"></i> Exit
+      </button>
+    </div>
+  </div>
+  
+  <!-- Progress -->
+  <div class="progress-container">
+    <div class="progress-bar" id="ai-progress-bar" style="background: linear-gradient(90deg, var(--success-color), #0D7377);"></div>
+  </div>
+  
+  <!-- Chat Container -->
+  <div class="chat-container" id="chat-container">
+    <!-- Initial AI greeting -->
+    <div class="chat-bubble chat-bubble-ai" id="ai-greeting">
+      <div class="chat-avatar-ai">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div class="chat-message-content">
+        <div class="chat-sender">AI Interviewer</div>
+        <p>Welcome to your <strong>{{ role }}</strong> interview{% if company and company != 'General' %} tailored for <strong>{{ company }}</strong>{% endif %}! I'll ask you {{ num_questions }} questions at <strong>{{ difficulty }}</strong> difficulty. {% if enable_followups %}I may ask follow-up questions based on your answers. {% endif %}Take your time and answer thoroughly. Let's begin!</p>
+      </div>
+    </div>
+
+    <!-- AI Question Bubble (dynamically updated) -->
+    <div class="chat-bubble chat-bubble-ai" id="ai-question-bubble">
+      <div class="chat-avatar-ai">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div class="chat-message-content">
+        <div class="chat-sender">
+          Question <span id="question-num">1</span> of {{ num_questions }}
+        </div>
+        <p id="ai-question-text">Loading question...</p>
+      </div>
+    </div>
+  </div>
+  
+  <!-- User Input Area -->
+  <div class="ai-input-area" id="ai-input-area">
+    <div class="ai-input-wrapper">
+      <textarea id="ai-answer-input" class="form-control ai-chat-input" placeholder="Type your answer here..." rows="4"></textarea>
+      <div class="ai-input-footer">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span class="ai-char-count" id="ai-char-count">0 characters</span>
+          <!-- Hint Button -->
+          <button class="btn btn-outline" id="btn-hint" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-color: rgba(251,191,36,0.3); color: #fbbf24;" title="Get a hint (reduces max score by 10)">
+            <i class="fa-solid fa-lightbulb"></i> Hint
+          </button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <!-- Mic Button -->
+          <button class="btn btn-outline" id="btn-mic" style="padding: 0.5rem 0.75rem; font-size: 0.9rem; border-color: var(--bg-card-border); color: var(--text-muted); display: none;" title="Speak your answer">
+            <i class="fa-solid fa-microphone"></i>
+          </button>
+          <button class="btn btn-primary ai-send-btn" id="ai-send-btn">
+            <i class="fa-solid fa-paper-plane"></i> Submit Answer
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Hint Display -->
+    <div id="hint-display" style="display: none; margin-top: 0.75rem; padding: 0.75rem 1rem; background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.2); border-radius: 8px; font-size: 0.9rem; color: #fbbf24;">
+      <i class="fa-solid fa-lightbulb"></i> <span id="hint-text"></span>
+    </div>
+    <!-- Voice Status -->
+    <div id="voice-status" style="display: none; margin-top: 0.5rem; padding: 0.5rem 1rem; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); border-radius: 8px; font-size: 0.85rem; color: #ef4444;">
+      <i class="fa-solid fa-microphone animate-pulse"></i> <span>Listening... Speak your answer now.</span>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="ai-loading-overlay" id="ai-loading-overlay" style="display: none;">
+    <div class="ai-loading-content">
+      <div class="ai-loading-spinner"></div>
+      <p>AI is analyzing your answer...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const questions = {{ questions | tojson | safe }};
+  const totalQuestions = questions.length;
+  const role = "{{ role }}";
+  const difficulty = "{{ difficulty }}";
+  const experience = "{{ experience }}";
+  const company = "{{ company | default('General') }}";
+  const style = "{{ style | default('technical') }}";
+  const enableFollowups = {{ 'true' if enable_followups else 'false' }};
+  const enableVoice = {{ 'true' if enable_voice else 'false' }};
+  
+  let currentIndex = 0;
+  let currentQuestionText = questions[0]; // Track current question (may be a follow-up)
+  let isFollowUp = false;
+  const answers = [];
+  const feedbackHistory = [];
+  const hintsUsed = []; // Track hint usage per question
+  const timePerQuestion = []; // Track time taken per question
+  
+  const SECONDS_PER_QUESTION = 180;
+  let timeLeft = SECONDS_PER_QUESTION;
+  let timerInterval = null;
+  let questionStartTime = Date.now();
+  let currentHintUsed = false;
+  
+  // TTS state
+  let ttsEnabled = enableVoice;
+  
+  const chatContainer = document.getElementById('chat-container');
+  const questionNum = document.getElementById('question-num');
+  const questionText = document.getElementById('ai-question-text');
+  const answerInput = document.getElementById('ai-answer-input');
+  const charCount = document.getElementById('ai-char-count');
+  const sendBtn = document.getElementById('ai-send-btn');
+  const progressBar = document.getElementById('ai-progress-bar');
+  const timerText = document.getElementById('timer-text');
+  const sessionCountdown = document.getElementById('session-countdown');
+  const loadingOverlay = document.getElementById('ai-loading-overlay');
+  const inputArea = document.getElementById('ai-input-area');
+  const hintBtn = document.getElementById('btn-hint');
+  const hintDisplay = document.getElementById('hint-display');
+  const hintTextEl = document.getElementById('hint-text');
+  const micBtn = document.getElementById('btn-mic');
+  const ttsBtn = document.getElementById('btn-toggle-tts');
+  const voiceStatus = document.getElementById('voice-status');
+
+  // Show voice buttons if enabled
+  if (enableVoice) {
+    micBtn.style.display = 'inline-flex';
+    ttsBtn.style.display = 'inline-flex';
+  }
+  
+  // Initialize first question
+  function showQuestion() {
+    questionNum.textContent = currentIndex + 1;
+    currentQuestionText = questions[currentIndex];
+    questionText.textContent = currentQuestionText;
+    progressBar.style.width = `${((currentIndex + 1) / totalQuestions) * 100}%`;
+    answerInput.value = '';
+    charCount.textContent = '0 characters';
+    answerInput.disabled = false;
+    sendBtn.disabled = false;
+    inputArea.style.display = 'block';
+    currentHintUsed = false;
+    hintDisplay.style.display = 'none';
+    hintBtn.disabled = false;
+    hintBtn.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Hint';
+    isFollowUp = false;
+    questionStartTime = Date.now();
+    resetTimer();
+    
+    // TTS: Read question aloud
+    if (ttsEnabled) speakText(currentQuestionText);
+  }
+  
+  answerInput.addEventListener('input', () => {
+    charCount.textContent = `${answerInput.value.length} characters`;
+  });
+  
+  sendBtn.addEventListener('click', () => submitAnswer());
+  
+  answerInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.ctrlKey) {
+      e.preventDefault();
+      submitAnswer();
+    }
+  });
+  
+  // ── Hint System ──
+  hintBtn.addEventListener('click', async () => {
+    if (currentHintUsed) return;
+    currentHintUsed = true;
+    hintBtn.disabled = true;
+    hintBtn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Loading...';
+    
+    try {
+      const res = await fetch('/api/ai-interview/hint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: currentQuestionText, role: role })
+      });
+      const data = await res.json();
+      hintTextEl.textContent = data.hint;
+      hintDisplay.style.display = 'block';
+      hintBtn.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Used';
+      if (ttsEnabled) speakText("Here's a hint: " + data.hint);
+    } catch (err) {
+      hintTextEl.textContent = 'Think about the core principles involved and how they connect.';
+      hintDisplay.style.display = 'block';
+      hintBtn.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Used';
+    }
+  });
+  
+  // ── Submit Answer ──
+  async function submitAnswer() {
+    const answer = answerInput.value.trim();
+    if (!answer) {
+      answerInput.style.borderColor = 'var(--danger-color)';
+      setTimeout(() => answerInput.style.borderColor = '', 1500);
+      return;
+    }
+    
+    clearInterval(timerInterval);
+    const timeTaken = Math.round((Date.now() - questionStartTime) / 1000);
+    answers.push(answer);
+    hintsUsed.push(currentHintUsed);
+    timePerQuestion.push(timeTaken);
+    
+    addUserBubble(answer);
+    
+    answerInput.disabled = true;
+    sendBtn.disabled = true;
+    hintBtn.disabled = true;
+    loadingOverlay.style.display = 'flex';
+    
+    const typingBubble = addTypingIndicator();
+    
+    try {
+      const response = await fetch('/api/ai-interview/evaluate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: currentQuestionText,
+          answer: answer,
+          role: role,
+          difficulty: difficulty,
+          experience: experience,
+          company: company,
+          style: style,
+          questionIndex: currentIndex + 1,
+          totalQuestions: totalQuestions,
+          timeRemaining: timeLeft,
+          hintUsed: currentHintUsed
+        })
+      });
+      
+      const feedback = await response.json();
+      feedbackHistory.push(feedback);
+      
+      typingBubble.remove();
+      loadingOverlay.style.display = 'none';
+      
+      addFeedbackCard(feedback);
+      
+      currentIndex++;
+      
+      // Check if we should do a follow-up
+      if (enableFollowups && !isFollowUp && currentIndex < totalQuestions) {
+        // Automatically generate follow-up
+        triggerAutoFollowup(answer);
+      } else if (currentIndex < totalQuestions) {
+        showNextQuestionBubble();
+      } else {
+        addFinalButton();
+      }
+      
+    } catch (err) {
+      console.error('Evaluation failed:', err);
+      typingBubble.remove();
+      loadingOverlay.style.display = 'none';
+      
+      const fallbackFeedback = {
+        score: Math.floor(50 + Math.random() * 30),
+        strengths: ['You provided a structured response.'],
+        improvements: ['Try to include more technical depth and specific examples.'],
+        suggestion: 'Focus on demonstrating both theoretical understanding and practical application.',
+        lacking: 'AI evaluation unavailable. Please try again.'
+      };
+      feedbackHistory.push(fallbackFeedback);
+      addFeedbackCard(fallbackFeedback);
+      
+      currentIndex++;
+      if (currentIndex < totalQuestions) {
+        showNextQuestionBubble();
+      } else {
+        addFinalButton();
+      }
+    }
+  }
+  
+  async function triggerAutoFollowup(lastAnswer) {
+    const typingBubble = addTypingIndicator();
+    
+    try {
+      const res = await fetch('/api/ai-interview/followup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: questions[currentIndex - 1],
+          answer: lastAnswer,
+          role: role,
+          difficulty: difficulty
+        })
+      });
+      const data = await res.json();
+      typingBubble.remove();
+      
+      // Show follow-up as a new AI bubble
+      const followupBubble = document.createElement('div');
+      followupBubble.className = 'chat-bubble chat-bubble-ai';
+      followupBubble.innerHTML = `
+        <div class="chat-avatar-ai">
+          <i class="fa-solid fa-robot"></i>
+        </div>
+        <div class="chat-message-content">
+          <div class="chat-sender" style="color: var(--primary-color);">
+            <i class="fa-solid fa-comments"></i> Follow-up Question
+          </div>
+          <p>${escapeHtml(data.followup)}</p>
+        </div>
+      `;
+      chatContainer.appendChild(followupBubble);
+      scrollToBottom();
+      
+      // Set up for follow-up answer
+      currentQuestionText = data.followup;
+      isFollowUp = true;
+      currentHintUsed = false;
+      hintDisplay.style.display = 'none';
+      hintBtn.disabled = false;
+      hintBtn.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Hint';
+      answerInput.value = '';
+      charCount.textContent = '0 characters';
+      answerInput.disabled = false;
+      sendBtn.disabled = false;
+      inputArea.style.display = 'block';
+      questionStartTime = Date.now();
+      resetTimer();
+      answerInput.focus();
+      
+      if (ttsEnabled) speakText(data.followup);
+      
+    } catch (err) {
+      typingBubble.remove();
+      showNextQuestionBubble();
+    }
+  }
+  
+  function showNextQuestionBubble() {
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble chat-bubble-ai';
+    bubble.innerHTML = `
+      <div class="chat-avatar-ai">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div class="chat-message-content">
+        <div class="chat-sender">
+          Question ${currentIndex + 1} of ${totalQuestions}
+        </div>
+        <p>${escapeHtml(questions[currentIndex])}</p>
+      </div>
+    `;
+    chatContainer.appendChild(bubble);
+    
+    currentQuestionText = questions[currentIndex];
+    isFollowUp = false;
+    currentHintUsed = false;
+    hintDisplay.style.display = 'none';
+    hintBtn.disabled = false;
+    hintBtn.innerHTML = '<i class="fa-solid fa-lightbulb"></i> Hint';
+    answerInput.value = '';
+    charCount.textContent = '0 characters';
+    answerInput.disabled = false;
+    sendBtn.disabled = false;
+    inputArea.style.display = 'block'; // <--- FIX: Show input area again
+    progressBar.style.width = `${((currentIndex + 1) / totalQuestions) * 100}%`;
+    questionStartTime = Date.now();
+    resetTimer();
+    scrollToBottom();
+    answerInput.focus();
+    
+    if (ttsEnabled) speakText(questions[currentIndex]);
+  }
+  
+  // ── UI Helpers ──
+  function addUserBubble(text) {
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble chat-bubble-user';
+    bubble.innerHTML = `
+      <div class="chat-message-content">
+        <div class="chat-sender">Your Answer</div>
+        <p>${escapeHtml(text)}</p>
+      </div>
+      <div class="chat-avatar-user">
+        <i class="fa-solid fa-user"></i>
+      </div>
+    `;
+    chatContainer.appendChild(bubble);
+    scrollToBottom();
+  }
+  
+  function addTypingIndicator() {
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble chat-bubble-ai';
+    bubble.id = 'typing-indicator';
+    bubble.innerHTML = `
+      <div class="chat-avatar-ai">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div class="chat-message-content">
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    `;
+    chatContainer.appendChild(bubble);
+    scrollToBottom();
+    return bubble;
+  }
+  
+  function addFeedbackCard(feedback) {
+    const card = document.createElement('div');
+    card.className = 'chat-feedback-card glass-card';
+    card.style.margin = '1.5rem auto';
+    card.style.maxWidth = '85%';
+    card.style.borderLeft = feedback.score >= 80 ? '4px solid var(--success-color)' : feedback.score >= 60 ? '4px solid var(--warning-color)' : '4px solid var(--danger-color)';
+    card.style.padding = '1.5rem';
+    
+    const scoreClass = feedback.score >= 80 ? 'feedback-score-high' : feedback.score >= 60 ? 'feedback-score-mid' : 'feedback-score-low';
+    const scoreColor = feedback.score >= 80 ? 'var(--success-color)' : feedback.score >= 60 ? 'var(--warning-color)' : 'var(--danger-color)';
+    
+    card.innerHTML = `
+      <div class="feedback-header" style="display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid var(--bg-card-border); padding-bottom: 1rem; margin-bottom: 1rem;">
+        <div class="feedback-score-ring ${scoreClass}" style="width: 50px; height: 50px; border-radius: 50%; border: 3px solid ${scoreColor}; display: flex; align-items: center; justify-content: center; font-weight: 700; color: ${scoreColor}; font-size: 1.1rem; background: ${scoreColor}15;">
+          ${feedback.score}%
+        </div>
+        <div class="feedback-title-area">
+          <h4 style="margin: 0; font-size: 1.1rem; color: var(--text-color);">Answer Assessment</h4>
+          <p class="feedback-grade" style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">${feedback.score >= 80 ? 'Excellent' : feedback.score >= 60 ? 'Good' : 'Needs Improvement'}</p>
+        </div>
+      </div>
+      
+      <div class="feedback-sections" style="display: flex; flex-direction: column; gap: 1rem;">
+        ${feedback.strengths && feedback.strengths.length > 0 ? `
+        <div class="feedback-section feedback-strengths">
+          <h5 style="color: var(--success-color); margin-bottom: 0.5rem; font-size: 0.9rem; letter-spacing: 0.5px; text-transform: uppercase;"><i class="fa-solid fa-check-circle"></i> Strengths</h5>
+          <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.95rem; color: var(--text-color);">${feedback.strengths.map(s => `<li style="margin-bottom: 0.25rem;">${escapeHtml(s)}</li>`).join('')}</ul>
+        </div>` : ''}
+        
+        ${feedback.improvements && feedback.improvements.length > 0 ? `
+        <div class="feedback-section feedback-improvements">
+          <h5 style="color: var(--warning-color); margin-bottom: 0.5rem; font-size: 0.9rem; letter-spacing: 0.5px; text-transform: uppercase;"><i class="fa-solid fa-arrow-up-right-dots"></i> Areas to Improve</h5>
+          <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.95rem; color: var(--text-color);">${feedback.improvements.map(i => `<li style="margin-bottom: 0.25rem;">${escapeHtml(i)}</li>`).join('')}</ul>
+        </div>` : ''}
+        
+        ${feedback.suggestion ? `
+        <div class="feedback-section feedback-suggestion" style="background: rgba(79, 70, 229, 0.05); padding: 1rem; border-radius: 8px; border: 1px solid rgba(79, 70, 229, 0.1);">
+          <h5 style="color: var(--primary-color); margin-bottom: 0.5rem; font-size: 0.9rem; letter-spacing: 0.5px; text-transform: uppercase;"><i class="fa-solid fa-lightbulb"></i> Ideal Approach</h5>
+          <p style="margin: 0; font-size: 0.95rem; color: var(--text-color);">${escapeHtml(feedback.suggestion)}</p>
+        </div>` : ''}
+      </div>
+    `;
+    chatContainer.appendChild(card);
+    scrollToBottom();
+    
+    if (ttsEnabled) {
+      speakText(`You scored ${feedback.score} percent. ${feedback.score >= 80 ? 'Excellent work!' : feedback.score >= 60 ? 'Good job.' : 'Needs improvement.'}`);
+    }
+  }
+  
+  // Replaced Next Question Button - logic moved to automatic flow
+  
+  function addFinalButton() {
+    inputArea.style.display = 'none';
+    clearInterval(timerInterval);
+    
+    const summaryBubble = document.createElement('div');
+    summaryBubble.className = 'chat-bubble chat-bubble-ai';
+    summaryBubble.innerHTML = `
+      <div class="chat-avatar-ai">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div class="chat-message-content">
+        <div class="chat-sender">AI Interviewer</div>
+        <p>Great job completing all ${totalQuestions} questions! I've prepared a comprehensive assessment of your performance. Click below to view your detailed report.</p>
+      </div>
+    `;
+    chatContainer.appendChild(summaryBubble);
+    
+    const btnWrap = document.createElement('div');
+    btnWrap.className = 'chat-action-bar';
+    btnWrap.innerHTML = `
+      <form action="/student/ai-interview/submit" method="POST" id="ai-final-form">
+        <input type="hidden" name="role" value="${role}">
+        <input type="hidden" name="difficulty" value="${difficulty}">
+        <input type="hidden" name="experience" value="${experience}">
+        <input type="hidden" name="company" value="${company}">
+        <input type="hidden" name="style" value="${style}">
+        <input type="hidden" name="num_questions" value="${totalQuestions}">
+        <input type="hidden" name="questions" value='${JSON.stringify(questions)}'>
+        <input type="hidden" name="answers" value='${JSON.stringify(answers)}'>
+        <input type="hidden" name="feedback_history" value='${JSON.stringify(feedbackHistory)}'>
+        <input type="hidden" name="hints_used" value='${JSON.stringify(hintsUsed)}'>
+        <input type="hidden" name="time_per_question" value='${JSON.stringify(timePerQuestion)}'>
+        <button type="submit" class="btn btn-primary ai-next-btn" style="background: linear-gradient(135deg, var(--success-color), #0D7377); padding: 1rem 2.5rem; font-size: 1.1rem;">
+          <i class="fa-solid fa-chart-bar"></i> View Full Assessment
+        </button>
+      </form>
+    `;
+    chatContainer.appendChild(btnWrap);
+    scrollToBottom();
+    
+    if (ttsEnabled) speakText("Great job! Click View Full Assessment to see your results.");
+  }
+  
+  function scrollToBottom() {
+    setTimeout(() => {
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }, 100);
+  }
+  
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  // ── Timer ──
+  function resetTimer() {
+    clearInterval(timerInterval);
+    timeLeft = SECONDS_PER_QUESTION;
+    sessionCountdown.classList.remove('danger');
+    updateTimerDisplay();
+    
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateTimerDisplay();
+      if (timeLeft <= 30) sessionCountdown.classList.add('danger');
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        submitAnswer();
+      }
+    }, 1000);
+  }
+  
+  function updateTimerDisplay() {
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    timerText.textContent = `${minutes < 10 ? '0' + minutes : minutes}:${seconds < 10 ? '0' + seconds : seconds}`;
+  }
+  
+  // ── Exit ──
+  document.getElementById('btn-exit-ai').addEventListener('click', () => {
+    if (confirm('Are you sure you want to exit? Your progress will be lost.')) {
+      clearInterval(timerInterval);
+      window.speechSynthesis.cancel();
+      window.location.href = '/student/ai-interview';
+    }
+  });
+  
+  // ── Speech-to-Text (Voice Input) ──
+  let recognition = null;
+  let isListening = false;
+  
+  if (enableVoice && ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    
+    let finalTranscript = '';
+    
+    recognition.onresult = (event) => {
+      let interimTranscript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          finalTranscript += event.results[i][0].transcript + ' ';
+        } else {
+          interimTranscript += event.results[i][0].transcript;
+        }
+      }
+      
+      // If the user manually edited, preserve their text by appending
+      // For simplicity, we just use the finalTranscript + interim
+      if (answerInput.value && finalTranscript === '') {
+         // User typed something before speaking, start finalTranscript with it
+         finalTranscript = answerInput.value + ' ';
+      }
+      
+      answerInput.value = finalTranscript + interimTranscript;
+      charCount.textContent = `${answerInput.value.length} characters`;
+    };
+    
+    recognition.onend = () => {
+      if (isListening) {
+        recognition.start(); // Keep listening
+      }
+    };
+    
+    recognition.onerror = (event) => {
+      console.error('Speech recognition error:', event.error);
+      stopListening();
+    };
+    
+    micBtn.addEventListener('click', () => {
+      if (isListening) {
+        stopListening();
+      } else {
+        startListening();
+      }
+    });
+  }
+  
+  function startListening() {
+    if (!recognition) return;
+    isListening = true;
+    recognition.start();
+    micBtn.innerHTML = '<i class="fa-solid fa-stop"></i>';
+    micBtn.style.borderColor = 'rgba(239,68,68,0.5)';
+    micBtn.style.color = '#ef4444';
+    voiceStatus.style.display = 'block';
+  }
+  
+  function stopListening() {
+    if (!recognition) return;
+    isListening = false;
+    recognition.stop();
+    micBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+    micBtn.style.borderColor = 'var(--bg-card-border)';
+    micBtn.style.color = 'var(--text-muted)';
+    voiceStatus.style.display = 'none';
+  }
+  
+  // ── Text-to-Speech (Voice Output) ──
+  function speakText(text) {
+    if (!ttsEnabled || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.95;
+    utterance.pitch = 1;
+    utterance.volume = 0.8;
+    window.speechSynthesis.speak(utterance);
+  }
+  
+  ttsBtn.addEventListener('click', () => {
+    ttsEnabled = !ttsEnabled;
+    ttsBtn.innerHTML = ttsEnabled
+      ? '<i class="fa-solid fa-volume-high"></i>'
+      : '<i class="fa-solid fa-volume-xmark"></i>';
+    ttsBtn.style.color = ttsEnabled ? '' : 'var(--text-muted)';
+    if (!ttsEnabled) window.speechSynthesis.cancel();
+  });
+  
+  // Init first question
+  showQuestion();
+});
+</script>
+{% endblock %}

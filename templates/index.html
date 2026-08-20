@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Mock Interview Platform - Ace Your Next Job Interview{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section id="hero" class="hero">
+  <div class="hero-text">
+    <h1>Supercharge Your Prep with <span>AI Mock Interviews</span></h1>
+    <p>Practice realistic, role-specific technical and behavioral interviews. Get instant deep analytics, similarity scoring, and detailed guidelines to land your dream offer.</p>
+    <div class="hero-ctas">
+      <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-rocket"></i> Get Started Free
+      </a>
+      <a href="#how-it-works" class="btn btn-secondary btn-lg">
+        <i class="fa-solid fa-circle-play"></i> Watch Demo
+      </a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <!-- SVG Interactive-looking Illustration -->
+    <svg class="hero-svg" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="purple-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#C084FC" />
+          <stop offset="100%" stop-color="#7C3AED" />
+        </linearGradient>
+      </defs>
+      <!-- Background glowing orb -->
+      <circle cx="250" cy="250" r="200" fill="url(#glow)" />
+      
+      <!-- Outer Ring -->
+      <circle cx="250" cy="250" r="160" stroke="rgba(255, 255, 255, 0.05)" stroke-width="2" stroke-dasharray="10 15" />
+      <circle cx="250" cy="250" r="120" stroke="rgba(124, 58, 237, 0.2)" stroke-width="1" />
+      
+      <!-- Central Brain/AI Node -->
+      <rect x="190" y="190" width="120" height="120" rx="24" fill="url(#purple-grad)" filter="drop-shadow(0px 8px 24px rgba(124, 58, 237, 0.5))" />
+      <path d="M230 230H270M230 250H270M230 270H255" stroke="white" stroke-width="4" stroke-linecap="round" />
+      <circle cx="265" cy="270" r="3" fill="white" />
+      
+      <!-- Surrounding Role Nodes -->
+      <!-- Node 1: Web Dev -->
+      <g class="node-float" style="transform: translate(0, -10px); animation: float1 4s ease-in-out infinite;">
+        <circle cx="120" cy="150" r="35" fill="rgba(15, 23, 42, 0.8)" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2" />
+        <path d="M112 143L105 150L112 157M128 143L135 150L128 157M122 141L118 159" stroke="#C084FC" stroke-width="2.5" stroke-linecap="round" />
+      </g>
+      <!-- Node 2: Data Science -->
+      <g class="node-float" style="transform: translate(0, 10px); animation: float2 5s ease-in-out infinite;">
+        <circle cx="380" cy="160" r="35" fill="rgba(15, 23, 42, 0.8)" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2" />
+        <path d="M370 172V155M380 172V148M390 172V160" stroke="#C084FC" stroke-width="3" stroke-linecap="round" />
+      </g>
+      <!-- Node 3: AI Interviewer -->
+      <g class="node-float" style="transform: translate(10px, 0); animation: float3 6s ease-in-out infinite;">
+        <circle cx="250" cy="380" r="40" fill="rgba(15, 23, 42, 0.8)" stroke="rgba(124, 58, 237, 0.3)" stroke-width="2" />
+        <path d="M242 375H258M242 385H258M246 365H254" stroke="#A78BFA" stroke-width="2" />
+        <circle cx="250" cy="380" r="10" stroke="#7C3AED" stroke-width="2" />
+      </g>
+      
+      <!-- Connecting Lasers/Lines -->
+      <line x1="155" y1="165" x2="190" y2="210" stroke="rgba(192, 132, 252, 0.4)" stroke-width="1.5" stroke-dasharray="5 5" />
+      <line x1="345" y1="175" x2="310" y2="215" stroke="rgba(192, 132, 252, 0.4)" stroke-width="1.5" stroke-dasharray="5 5" />
+      <line x1="250" y1="340" x2="250" y2="310" stroke="rgba(124, 58, 237, 0.4)" stroke-width="1.5" />
+    </svg>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section id="features">
+  <h2 class="section-title">Industry-Leading Features</h2>
+  <p class="section-subtitle">We have designed the ultimate tool to evaluate your responses, highlight knowledge gaps, and guide your presentation style.</p>
+  
+  <div class="features-grid">
+    <!-- Feature 1 -->
+    <div class="glass-card feature-card" id="feature-1">
+      <div class="feature-icon">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+      </div>
+      <h3>AI Generated Questions</h3>
+      <p>Receive tailored queries adjusted to your target role, seniority level, and choice of tech stacks. No rigid static banks; every query is uniquely contextualized.</p>
+    </div>
+    
+    <!-- Feature 2 -->
+    <div class="glass-card feature-card" id="feature-2">
+      <div class="feature-icon">
+        <i class="fa-solid fa-chart-simple"></i>
+      </div>
+      <h3>Real Time Scoring</h3>
+      <p>Our scoring algorithm grades your analytical precision, keyword optimization, and overall flow immediately. Track score milestones relative to job targets.</p>
+    </div>
+    
+    <!-- Feature 3 -->
+    <div class="glass-card feature-card" id="feature-3">
+      <div class="feature-icon">
+        <i class="fa-solid fa-message"></i>
+      </div>
+      <h3>Detailed Feedback</h3>
+      <p>Unpack exactly what went well and what requires optimization. Access model answers, similarity matrices, critical weakness flags, and step-by-step guides.</p>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works Section -->
+<section id="how-it-works">
+  <h2 class="section-title">How It Works</h2>
+  <p class="section-subtitle">Three easy steps to transform your technical and verbal performance in no time.</p>
+  
+  <div class="steps-container">
+    <!-- Step 1 -->
+    <div class="glass-card step-card" id="step-1">
+      <div class="step-number">01</div>
+      <div class="step-icon">
+        <i class="fa-solid fa-briefcase"></i>
+      </div>
+      <h3>Choose Role</h3>
+      <p>Select your targeted discipline (such as Data Science, Web Development, HR), difficulty metrics, and interview depth constraints.</p>
+    </div>
+    
+    <!-- Step 2 -->
+    <div class="glass-card step-card" id="step-2">
+      <div class="step-number">02</div>
+      <div class="step-icon">
+        <i class="fa-solid fa-keyboard"></i>
+      </div>
+      <h3>Give Interview</h3>
+      <p>Draft your solutions within the active countdown environment. Answer realistic tech scenarios and complete code reasoning on the fly.</p>
+    </div>
+    
+    <!-- Step 3 -->
+    <div class="glass-card step-card" id="step-3">
+      <div class="step-number">03</div>
+      <div class="step-icon">
+        <i class="fa-solid fa-file-invoice"></i>
+      </div>
+      <h3>Get Report</h3>
+      <p>Obtain high-fidelity dashboard reviews immediately. Review custom similarity stats, weaknesses breakdowns, and actionable step guides.</p>
+    </div>
+  </div>
+</section>
+
+<!-- About Section -->
+<section id="about">
+  <h2 class="section-title">About Our Mission</h2>
+  <p class="section-subtitle">Empowering candidates globally to bypass technical roadblocks and build bulletproof confidence.</p>
+  
+  <div class="about-container">
+    <div class="about-text">
+      <p>We believe standard technical testing fails to measure true analytical reasoning and delivery. Traditional preparation platforms present rigid quiz-like routines that teach developers to memorize answers rather than think on their feet.</p>
+      <blockquote>
+        "Our goal is to build an accessible, smart coach that duplicates real interviewer psychology, helping candidates understand not just what to say, but why to say it."
+      </blockquote>
+      <p>Designed by a global collective of engineers and educators, the platform analyzes answers with advanced natural language metrics to highlight subtle presentation and logical gaps before they cost you an offer.</p>
+    </div>
+    <div class="glass-card stats-grid">
+      <div class="stat-item" id="stat-1">
+        <span class="stat-number">45K+</span>
+        <span class="stat-label">Active Users</span>
+      </div>
+      <div class="stat-item" id="stat-2">
+        <span class="stat-number">120K+</span>
+        <span class="stat-label">Interviews Taken</span>
+      </div>
+      <div class="stat-item" id="stat-3">
+        <span class="stat-number">35%</span>
+        <span class="stat-label">Avg. Score Improvement</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact Section -->
+<section id="contact">
+  <div class="contact-container text-center">
+    <h2 class="section-title">Get in Touch</h2>
+    <p class="section-subtitle">Have questions or want to partner with us? Drop us a line and our success team will get back to you shortly.</p>
+    
+    <div class="glass-card">
+      <form action="{{ url_for('contact') }}" method="POST">
+        <div class="form-group">
+          <label for="contact-name">Full Name</label>
+          <input type="text" id="contact-name" name="name" class="form-control" placeholder="Jane Doe" required>
+        </div>
+        <div class="form-group">
+          <label for="contact-email">Email Address</label>
+          <input type="email" id="contact-email" name="email" class="form-control" placeholder="jane@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="contact-message">Your Message</label>
+          <textarea id="contact-message" name="message" class="form-control" placeholder="How can we help you?" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <i class="fa-solid fa-paper-plane"></i> Send Message
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-container">
+    <div class="footer-info">
+      <a href="{{ url_for('home') }}" class="logo">
+        <i class="fa-solid fa-brain"></i> AI Interview
+      </a>
+      <p>The definitive AI Mock Interview Platform that evaluates technical engineering depth and sharpens presentation execution in real time.</p>
+    </div>
+    <div class="footer-links">
+      <h4>Quick Links</h4>
+      <ul>
+        <li><a href="#hero">Home</a></li>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+    <div class="footer-social">
+      <h4>Connect With Us</h4>
+      <p style="color: var(--text-muted); margin-bottom: 1.25rem; font-size: 0.9rem;">Join our community channels to get prep insights, tips, and event updates.</p>
+      <div class="social-icons">
+        <a href="#" class="social-btn" aria-label="Twitter"><i class="fa-brands fa-twitter"></i></a>
+        <a href="#" class="social-btn" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+        <a href="#" class="social-btn" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+        <a href="#" class="social-btn" aria-label="Discord"><i class="fa-brands fa-discord"></i></a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>&copy; 2026 AI Mock Interview Platform. Developed for elite engineers.</p>
+  </div>
+</footer>
+{% endblock %}

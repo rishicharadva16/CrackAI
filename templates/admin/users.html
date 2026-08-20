@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Users - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="admin-page-header">
+  <div>
+    <h3><i data-lucide="users"></i> User Management</h3>
+    <p>Monitor student registrations, engagement, and platform activity.</p>
+  </div>
+  <button class="btn btn-primary"><i data-lucide="download"></i> Export CSV</button>
+</div>
+
+<!-- Summary Row -->
+<div class="admin-summary-row">
+  <div class="admin-summary-item">
+    <div class="label">Total Students</div>
+    <div class="value" style="color: var(--primary-color);">{{ users.length | default(0) }}</div>
+  </div>
+  <div class="admin-summary-item">
+    <div class="label">Active (30d)</div>
+    <div class="value" style="color: var(--success-color);">84%</div>
+  </div>
+  <div class="admin-summary-item">
+    <div class="label">Avg Score</div>
+    <div class="value" style="color: var(--warning-color);">72%</div>
+  </div>
+  <div class="admin-summary-item">
+    <div class="label">Suspended</div>
+    <div class="value" style="color: var(--danger-color);">0</div>
+  </div>
+</div>
+
+<div class="glass-card" id="admin-users-card">
+  <!-- Search/Filter Bar -->
+  <div class="filter-bar" style="flex-direction: row; justify-content: space-between; align-items: center; gap: 1rem;">
+    <div class="topbar-search" style="width: 350px;">
+      <i data-lucide="search"></i>
+      <input type="text" id="user-search-input" class="topbar-search-input" style="width: 100%;" placeholder="Search by name, email, or role...">
+    </div>
+    
+    <div style="display: flex; gap: 1rem;">
+      <select class="form-control" style="padding: 0.5rem 1rem; width: 160px;">
+        <option value="">All Roles</option>
+        <option value="Data Science">Data Science</option>
+        <option value="Web Dev">Web Dev</option>
+        <option value="Python">Python</option>
+      </select>
+      
+      <select class="form-control" style="padding: 0.5rem 1rem; width: 160px;">
+        <option value="">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="suspended">Suspended</option>
+      </select>
+    </div>
+  </div>
+  
+  <!-- Table Registry -->
+  <div class="admin-table-wrapper">
+    {% if users and users.length > 0 %}
+      <table>
+        <thead>
+          <tr>
+            <th>Candidate Info</th>
+            <th>Target Role</th>
+            <th>Interviews</th>
+            <th>Avg Score</th>
+            <th>Joined Date</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="users-table-body">
+          {% for u in users %}
+            <tr class="user-row">
+              <td>
+                <div class="user-table-avatar">
+                  <div class="avatar-sm">{{ u.name[0] | upper }}</div>
+                  <div class="user-table-info">
+                    <span class="name user-name">{{ u.name }}</span>
+                    <span class="email user-email">{{ u.email }}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="user-role">
+                <span class="badge" style="background: var(--primary-light); color: var(--primary-color);">
+                  {{ u.target_role | default('N/A') }}
+                </span>
+              </td>
+              <td style="font-weight: 500;">{{ u.total_interviews | default(0) }}</td>
+              <td>
+                {% if u.avg_score %}
+                  {% if u.avg_score >= 80 %}
+                    <span class="badge badge-success">{{ u.avg_score }}%</span>
+                  {% elif u.avg_score >= 60 %}
+                    <span class="badge badge-warning">{{ u.avg_score }}%</span>
+                  {% else %}
+                    <span class="badge badge-danger">{{ u.avg_score }}%</span>
+                  {% endif %}
+                {% else %}
+                  <span style="color: var(--text-muted);">N/A</span>
+                {% endif %}
+              </td>
+              <td style="color: var(--text-muted); font-size: 0.85rem;">{{ u.joined_date | default('2026-01-10') }}</td>
+              <td>
+                <span class="status-badge active"><span class="status-badge-dot"></span> Active</span>
+              </td>
+              <td>
+                <div class="action-btn-group" style="justify-content: flex-end;">
+                  <button class="action-btn" title="View Profile"><i data-lucide="eye"></i></button>
+                  <button class="action-btn warning" title="Suspend User"><i data-lucide="slash"></i></button>
+                  <button class="action-btn danger" title="Delete User"><i data-lucide="trash-2"></i></button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      
+      <!-- Pagination -->
+      <div class="pagination">
+        <div class="pagination-info">Showing 1 to {{ users.length }} of {{ users.length }} entries</div>
+        <div class="pagination-controls">
+          <button class="pagination-btn" disabled><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></button>
+          <button class="pagination-btn active">1</button>
+          <button class="pagination-btn">2</button>
+          <button class="pagination-btn">3</button>
+          <button class="pagination-btn"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></button>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <i data-lucide="users"></i>
+        </div>
+        <h3>No registered users</h3>
+        <p>There are currently no candidates registered on the platform.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('user-search-input');
+    const tableRows = document.querySelectorAll('.user-row');
+    
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase().trim();
+        
+        tableRows.forEach(row => {
+          const name = row.querySelector('.user-name').textContent.toLowerCase();
+          const email = row.querySelector('.user-email').textContent.toLowerCase();
+          const role = row.querySelector('.user-role').textContent.toLowerCase();
+          
+          if (name.includes(searchTerm) || email.includes(searchTerm) || role.includes(searchTerm)) {
+            row.style.display = '';
+          } else {
+            row.style.display = 'none';
+          }
+        });
+      });
+    }
+  });
+</script>
+{% endblock %}

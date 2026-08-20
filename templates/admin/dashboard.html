@@ -1,0 +1,309 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="admin-page-header">
+  <div>
+    <h3><i data-lucide="layout-dashboard"></i> Dashboard Overview</h3>
+    <p>Welcome to the CrackAI administration panel.</p>
+  </div>
+  <div class="filter-tabs">
+    <button class="filter-tab active">Today</button>
+    <button class="filter-tab">7 Days</button>
+    <button class="filter-tab">30 Days</button>
+  </div>
+</div>
+
+<!-- Admin Stat Cards Grid -->
+<div class="stat-cards-grid">
+  <!-- Card 1 -->
+  <div class="glass-card dashboard-stat-card" id="admin-stat-users">
+    <div class="stat-info">
+      <h3>Total Users</h3>
+      <p>{{ admin_stats.total_users | default(0) }}</p>
+      <div class="admin-stat-trend up">
+        <i data-lucide="trending-up"></i>
+        <span>12% from last month</span>
+      </div>
+    </div>
+    <div class="stat-card-icon" style="background: var(--primary-light); color: var(--primary-color);">
+      <i data-lucide="users"></i>
+    </div>
+  </div>
+  
+  <!-- Card 2 -->
+  <div class="glass-card dashboard-stat-card" id="admin-stat-active">
+    <div class="stat-info">
+      <h3>Active Users Today</h3>
+      <p>42</p>
+      <div class="admin-stat-trend up">
+        <i data-lucide="trending-up"></i>
+        <span>8% from yesterday</span>
+      </div>
+    </div>
+    <div class="stat-card-icon" style="background: var(--success-light); color: var(--success-color);">
+      <i data-lucide="activity"></i>
+    </div>
+  </div>
+  
+  <!-- Card 3 -->
+  <div class="glass-card dashboard-stat-card" id="admin-stat-interviews-today">
+    <div class="stat-info">
+      <h3>Interviews Today</h3>
+      <p>128</p>
+      <div class="admin-stat-trend down">
+        <i data-lucide="trending-down"></i>
+        <span>3% from yesterday</span>
+      </div>
+    </div>
+    <div class="stat-card-icon" style="background: var(--warning-light); color: var(--warning-color);">
+      <i data-lucide="mic"></i>
+    </div>
+  </div>
+  
+  <!-- Card 4 -->
+  <div class="glass-card dashboard-stat-card" id="admin-stat-total-interviews">
+    <div class="stat-info">
+      <h3>Total Interviews</h3>
+      <p>{{ admin_stats.total_interviews | default(0) }}</p>
+      <div class="admin-stat-trend up">
+        <i data-lucide="trending-up"></i>
+        <span>24% from last month</span>
+      </div>
+    </div>
+    <div class="stat-card-icon" style="background: rgba(16, 185, 129, 0.15); color: #10B981;">
+      <i data-lucide="database"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics Section -->
+<div class="admin-analytics-grid">
+  <!-- Line Chart: User Registration Growth -->
+  <div class="glass-card">
+    <div class="admin-card-header">
+      <h3 class="admin-card-title"><i data-lucide="line-chart"></i> User Growth</h3>
+      <button class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;"><i data-lucide="download" style="width:14px;height:14px;"></i> Export</button>
+    </div>
+    <div class="chart-container">
+      <canvas id="userGrowthChart"></canvas>
+    </div>
+  </div>
+  
+  <!-- Bar Chart: Daily Interview Activity -->
+  <div class="glass-card">
+    <div class="admin-card-header">
+      <h3 class="admin-card-title"><i data-lucide="bar-chart-2"></i> Daily Interview Activity</h3>
+      <button class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;"><i data-lucide="download" style="width:14px;height:14px;"></i> Export</button>
+    </div>
+    <div class="chart-container">
+      <canvas id="dailyActivityChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Quick Actions & API Usage -->
+  <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    <!-- Quick Actions -->
+    <div class="admin-quick-actions" style="grid-template-columns: 1fr 1fr; margin-bottom: 0;">
+      <a href="{{ url_for('admin_questions') }}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--primary-light); color: var(--primary-color);">
+          <i data-lucide="file-plus"></i>
+        </div>
+        <h4>Add Question</h4>
+        <p>Expand question bank</p>
+      </a>
+      <a href="{{ url_for('admin_announcements') }}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--warning-light); color: var(--warning-color);">
+          <i data-lucide="megaphone"></i>
+        </div>
+        <h4>Announcement</h4>
+        <p>Broadcast to users</p>
+      </a>
+      <a href="{{ url_for('admin_feedback') }}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: var(--success-light); color: var(--success-color);">
+          <i data-lucide="message-square"></i>
+        </div>
+        <h4>View Feedback</h4>
+        <p>Read user reports</p>
+      </a>
+      <a href="{{ url_for('admin_settings') }}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: rgba(148, 163, 184, 0.15); color: #64748B;">
+          <i data-lucide="settings"></i>
+        </div>
+        <h4>Settings</h4>
+        <p>Platform config</p>
+      </a>
+    </div>
+    
+    <!-- API Usage Card -->
+    <div class="glass-card">
+      <div class="admin-card-header">
+        <h3 class="admin-card-title"><i data-lucide="cpu"></i> AI API Usage (Gemini)</h3>
+      </div>
+      <div style="margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+          <span style="font-size: 0.9rem; font-weight: 500;">Tokens Used</span>
+          <span style="font-size: 0.9rem; color: var(--text-muted);">2.4M / 10M</span>
+        </div>
+        <div class="progress-container" style="height: 8px; margin-bottom: 0;">
+          <div class="progress-bar" style="width: 24%;"></div>
+        </div>
+      </div>
+      <div style="margin-bottom: 1rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+          <span style="font-size: 0.9rem; font-weight: 500;">API Calls (Today)</span>
+          <span style="font-size: 0.9rem; color: var(--text-muted);">1,204 / 5,000</span>
+        </div>
+        <div class="progress-container" style="height: 8px; margin-bottom: 0;">
+          <div class="progress-bar" style="width: 24%; background: linear-gradient(90deg, var(--warning-color), #FCD34D);"></div>
+        </div>
+      </div>
+      <a href="{{ url_for('admin_ai_settings') }}" class="btn btn-outline" style="width: 100%; justify-content: center; margin-top: 0.5rem;">Manage AI Config</a>
+    </div>
+  </div>
+  
+  <!-- Recent Activity Feed -->
+  <div class="glass-card">
+    <div class="admin-card-header">
+      <h3 class="admin-card-title"><i data-lucide="activity"></i> Recent Activity</h3>
+      <a href="#" style="font-size: 0.85rem; color: var(--primary-color); font-weight: 500;">View All</a>
+    </div>
+    <div class="activity-feed">
+      <div class="activity-item">
+        <div class="activity-dot" style="background: var(--primary-light); color: var(--primary-color);">
+          <i data-lucide="user-plus"></i>
+        </div>
+        <div class="activity-info">
+          <p><strong>Michael Chen</strong> registered as a new user.</p>
+          <div class="activity-time">5 minutes ago</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-dot" style="background: var(--success-light); color: var(--success-color);">
+          <i data-lucide="mic"></i>
+        </div>
+        <div class="activity-info">
+          <p><strong>Sarah Jenkins</strong> completed a Data Science interview.</p>
+          <div class="activity-time">22 minutes ago</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-dot" style="background: var(--warning-light); color: var(--warning-color);">
+          <i data-lucide="alert-circle"></i>
+        </div>
+        <div class="activity-info">
+          <p><strong>System</strong> flagged an anomaly in AI response time.</p>
+          <div class="activity-time">1 hour ago</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-dot" style="background: rgba(148, 163, 184, 0.15); color: #64748B;">
+          <i data-lucide="file-plus"></i>
+        </div>
+        <div class="activity-info">
+          <p><strong>Admin</strong> added 5 new Web Development questions.</p>
+          <div class="activity-time">3 hours ago</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-dot" style="background: var(--primary-light); color: var(--primary-color);">
+          <i data-lucide="user-plus"></i>
+        </div>
+        <div class="activity-info">
+          <p><strong>Alex Smith</strong> registered as a new user.</p>
+          <div class="activity-time">5 hours ago</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-dot" style="background: var(--success-light); color: var(--success-color);">
+          <i data-lucide="message-square"></i>
+        </div>
+        <div class="activity-info">
+          <p><strong>Jane Doe</strong> submitted platform feedback.</p>
+          <div class="activity-time">Yesterday</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Shared chart options
+    const commonOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1E293B',
+          titleColor: '#F8FAFC',
+          bodyColor: '#E2E8F0',
+          borderColor: 'rgba(255, 255, 255, 0.1)',
+          borderWidth: 1,
+          padding: 10,
+          displayColors: false
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: 'rgba(0, 0, 0, 0.04)' },
+          ticks: { color: '#94A3B8', font: { size: 11 } }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { color: '#94A3B8', font: { size: 11 } }
+        }
+      }
+    };
+
+    // User Growth Chart
+    const growthCtx = document.getElementById('userGrowthChart').getContext('2d');
+    const growthGradient = growthCtx.createLinearGradient(0, 0, 0, 240);
+    growthGradient.addColorStop(0, 'rgba(79, 70, 229, 0.25)');
+    growthGradient.addColorStop(1, 'rgba(79, 70, 229, 0.01)');
+    
+    new Chart(growthCtx, {
+      type: 'line',
+      data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+        datasets: [{
+          label: 'Total Users',
+          data: [150, 280, 420, 590, 850, 1200, 1450],
+          borderColor: '#4F46E5',
+          borderWidth: 3,
+          backgroundColor: growthGradient,
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#818CF8',
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 2,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        }]
+      },
+      options: commonOptions
+    });
+
+    // Daily Activity Chart
+    const activityCtx = document.getElementById('dailyActivityChart').getContext('2d');
+    new Chart(activityCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [{
+          label: 'Interviews',
+          data: [65, 82, 110, 95, 125, 150, 130],
+          backgroundColor: 'rgba(16, 185, 129, 0.8)',
+          borderRadius: 4
+        }]
+      },
+      options: commonOptions
+    });
+  });
+</script>
+{% endblock %}

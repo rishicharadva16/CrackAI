@@ -1,0 +1,9 @@
+# CrackAI Python Backend Dependencies
+# Generated clean requirements for Flask + Groq + MongoDB service
+
+Flask==3.1.3
+Flask-Cors==6.0.5
+python-dotenv==1.2.2
+groq==1.6.0
+pymongo==4.17.0
+dnspython==2.8.0

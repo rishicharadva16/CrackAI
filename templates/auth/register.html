@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - AI Mock Interview Platform{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="glass-card auth-card">
+    <h2>Create Account</h2>
+    <p class="auth-subtitle">Join thousands of engineers practicing with AI.</p>
+    
+    {% if error %}
+      <div class="badge badge-danger" style="width: 100%; text-align: center; margin-bottom: 1.5rem; padding: 0.75rem;">
+        <i class="fa-solid fa-circle-exclamation"></i> {{ error }}
+      </div>
+    {% endif %}
+
+    <form action="{{ url_for('register') }}" method="POST">
+      <div class="form-group">
+        <label for="register-name">Full Name</label>
+        <input type="text" id="register-name" name="name" class="form-control" placeholder="Jane Doe" required>
+      </div>
+
+      <div class="form-group">
+        <label for="register-email">Email Address</label>
+        <input type="email" id="register-email" name="email" class="form-control" placeholder="jane@example.com" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="register-role">Target Job Role</label>
+        <select id="register-role" name="target_role" class="form-control" required style="appearance: none; background-image: url('data:image/svg+xml;charset=UTF-8,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2224%22 height%3D%2224%22 viewBox%3D%220 0 24 24%22 fill%3D%22none%22 stroke%3D%22%2394A3B8%22 stroke-width%3D%222%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpolyline points%3D%226 9 12 15 18 9%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1.25rem;">
+          <option value="Data Science">Data Science</option>
+          <option value="Web Dev">Web Dev</option>
+          <option value="Python">Python</option>
+          <option value="HR">HR</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="register-password">Password</label>
+        <input type="password" id="register-password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+      
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+        <i class="fa-solid fa-user-plus"></i> Sign Up
+      </button>
+    </form>
+    
+    <div class="auth-footer">
+      <p>Already have an account? <a href="{{ url_for('login') }}">Sign In</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

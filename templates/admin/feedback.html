@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Feedback - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="admin-page-header">
+  <div>
+    <h3><i data-lucide="message-square-text"></i> User Feedback</h3>
+    <p>Review bug reports, feature requests, and support messages from students.</p>
+  </div>
+</div>
+
+<div class="filter-tabs">
+  <button class="filter-tab active">All Tickets</button>
+  <button class="filter-tab">New <span style="background: rgba(79, 70, 229, 0.1); color: var(--primary-color); padding: 2px 6px; border-radius: 10px; margin-left: 4px; font-size: 0.75rem;">2</span></button>
+  <button class="filter-tab">Resolved</button>
+</div>
+
+<div class="feedback-grid">
+  <!-- Feedback 1 -->
+  <div class="feedback-card">
+    <div class="feedback-header">
+      <div class="feedback-user">
+        <div class="avatar-sm" style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-light); color: var(--primary-color); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;">J</div>
+        <div>
+          <div style="font-weight: 600; font-size: 0.95rem;">Jane Doe</div>
+          <div style="color: var(--text-muted); font-size: 0.8rem;">student@example.com</div>
+        </div>
+      </div>
+      <span class="status-badge new">New</span>
+    </div>
+    <div class="feedback-body">
+      <strong>Subject: Audio recording didn't save</strong><br><br>
+      During my last Data Science mock interview, my browser crashed on the 3rd question. When I refreshed, I had to start over. Is there any way to auto-save progress midway?
+    </div>
+    <div class="feedback-footer">
+      <span>Submitted: 2 hours ago</span>
+      <div class="feedback-actions">
+        <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="reply" style="width: 14px; height: 14px;"></i> Reply</button>
+        <button class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="check-circle" style="width: 14px; height: 14px;"></i> Mark Resolved</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Feedback 2 -->
+  <div class="feedback-card">
+    <div class="feedback-header">
+      <div class="feedback-user">
+        <div class="avatar-sm" style="width: 32px; height: 32px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: var(--success-color); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;">M</div>
+        <div>
+          <div style="font-weight: 600; font-size: 0.95rem;">Michael Chen</div>
+          <div style="color: var(--text-muted); font-size: 0.8rem;">michael@example.com</div>
+        </div>
+      </div>
+      <span class="status-badge resolved">Resolved</span>
+    </div>
+    <div class="feedback-body">
+      <strong>Subject: Add more system design questions</strong><br><br>
+      The platform is great, but the Web Dev section focuses too much on React. Would love to see more backend/system design architectural questions for senior roles.
+    </div>
+    <div class="feedback-footer">
+      <span>Submitted: 3 days ago • Resolved by Admin</span>
+    </div>
+  </div>
+  
+  <!-- Feedback 3 -->
+  <div class="feedback-card">
+    <div class="feedback-header">
+      <div class="feedback-user">
+        <div class="avatar-sm" style="width: 32px; height: 32px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); color: var(--warning-color); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;">A</div>
+        <div>
+          <div style="font-weight: 600; font-size: 0.95rem;">Alex Smith</div>
+          <div style="color: var(--text-muted); font-size: 0.8rem;">alex@example.com</div>
+        </div>
+      </div>
+      <span class="status-badge new">New</span>
+    </div>
+    <div class="feedback-body">
+      <strong>Subject: Unfair scoring on Python question</strong><br><br>
+      I got question 9 about the GIL. I wrote a huge answer mentioning multiprocessing, but the AI gave me a 60% because I didn't say "mutex". The grading seems a bit too strict on exact keywords.
+    </div>
+    <div class="feedback-footer">
+      <span>Submitted: Yesterday</span>
+      <div class="feedback-actions">
+        <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="reply" style="width: 14px; height: 14px;"></i> Reply</button>
+        <button class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="check-circle" style="width: 14px; height: 14px;"></i> Mark Resolved</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

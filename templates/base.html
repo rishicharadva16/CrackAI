@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}AI Mock Interview Platform{% endblock %}</title>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/public/css/style.css">
+  <!-- Design System Components -->
+  <link rel="stylesheet" href="/public/css/components.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  {% if is_dashboard %}
+    <!-- Dashboard / Sidebar Layout -->
+    <div class="dashboard-wrapper">
+      
+      <!-- Left Sidebar -->
+      <aside class="sidebar" id="dashboard-sidebar" role="navigation" aria-label="Main Navigation">
+        <div class="sidebar-logo">
+          <a href="{{ url_for('home') }}" class="logo">
+            <i class="fa-solid fa-brain"></i> AI Interview
+          </a>
+        </div>
+        
+        <nav class="sidebar-nav">
+          {% if user and user.role == 'admin' %}
+            <!-- Admin Navigation -->
+            <li>
+              <a href="{{ url_for('admin_dashboard') }}" class="sidebar-link {% if active_page == 'admin_dashboard' %}active{% endif %}">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin_users') }}" class="sidebar-link {% if active_page == 'admin_users' %}active{% endif %}">
+                <i data-lucide="users"></i> Users
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin_questions') }}" class="sidebar-link {% if active_page == 'admin_questions' %}active{% endif %}">
+                <i data-lucide="file-question"></i> Question Bank
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin_analytics') }}" class="sidebar-link {% if active_page == 'admin_analytics' %}active{% endif %}">
+                <i data-lucide="bar-chart-3"></i> Analytics
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin_announcements') }}" class="sidebar-link {% if active_page == 'admin_announcements' %}active{% endif %}">
+                <i data-lucide="megaphone"></i> Announcements
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin_ai_settings') }}" class="sidebar-link {% if active_page == 'admin_ai_settings' %}active{% endif %}">
+                <i data-lucide="brain-circuit"></i> AI Settings
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin_feedback') }}" class="sidebar-link {% if active_page == 'admin_feedback' %}active{% endif %}">
+                <i data-lucide="message-square-text"></i> Feedback
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('admin_settings') }}" class="sidebar-link {% if active_page == 'admin_settings' %}active{% endif %}">
+                <i data-lucide="settings"></i> Settings
+              </a>
+            </li>
+          {% else %}
+            <!-- Student Navigation -->
+            <li>
+              <a href="{{ url_for('dashboard') }}" class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}">
+                <i class="fa-solid fa-gauge"></i> Dashboard
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('dataset_practice') }}" class="sidebar-link {% if active_page == 'dataset_practice' %}active{% endif %}">
+                <i class="fa-solid fa-database"></i> Dataset Practice
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('ai_interview') }}" class="sidebar-link {% if active_page == 'ai_interview' %}active{% endif %}">
+                <i class="fa-solid fa-robot"></i> AI Interview
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('interview_history') }}" class="sidebar-link {% if active_page == 'interview_history' %}active{% endif %}">
+                <i class="fa-solid fa-history"></i> History
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('profile') }}" class="sidebar-link {% if active_page == 'profile' %}active{% endif %}">
+                <i class="fa-solid fa-user-circle"></i> Profile
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('drive') }}" class="sidebar-link {% if active_page == 'drive' %}active{% endif %}">
+                <i class="fa-brands fa-google-drive text-emerald-400"></i> Google Drive
+              </a>
+            </li>
+          {% endif %}
+        </nav>
+        
+        <div class="sidebar-footer">
+          <a href="{{ url_for('logout') }}" class="sidebar-link">
+            <i class="fa-solid fa-right-from-bracket"></i> Logout
+          </a>
+        </div>
+      </aside>
+      
+      <!-- Main Content Area -->
+      <div class="dashboard-main">
+        <!-- Top Bar -->
+        <header class="topbar">
+        <button class="menu-toggle" id="sidebar-toggle-btn" aria-label="Toggle Navigation" aria-expanded="false">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          
+          <div class="topbar-welcome">
+            {% if user %}
+              {% if user.role == 'admin' %}
+                <h2>{{ page_title | default('Dashboard') }}</h2>
+                <p>Admin Panel</p>
+              {% else %}
+                <h2>Welcome, {{ user.name }}</h2>
+                <p>Target: {{ user.target_role }}</p>
+              {% endif %}
+            {% else %}
+              <h2>Welcome Back</h2>
+              <p>AI Mock Interview Platform</p>
+            {% endif %}
+          </div>
+          
+          <div class="topbar-actions">
+            {% if user and user.role == 'admin' %}
+              <!-- Admin Topbar: Search + Notifications + Profile -->
+              <div class="topbar-search">
+                <i data-lucide="search"></i>
+                <input type="text" placeholder="Search anything..." class="topbar-search-input">
+              </div>
+              
+              <div class="topbar-notification" id="notification-bell">
+                <i data-lucide="bell"></i>
+                <span class="notification-dot"></span>
+              </div>
+              
+              <div class="topbar-profile-dropdown" id="admin-profile-dropdown">
+                <div class="avatar" title="Admin">
+                  {{ user.name[0] | upper }}
+                </div>
+                <div class="dropdown-menu" id="profile-dropdown-menu">
+                  <div class="dropdown-header">
+                    <strong>{{ user.name }}</strong>
+                    <span>{{ user.email }}</span>
+                  </div>
+                  <div class="dropdown-divider"></div>
+                  <a href="{{ url_for('admin_settings') }}" class="dropdown-item"><i data-lucide="settings" style="width:16px;height:16px;"></i> Settings</a>
+                  <a href="{{ url_for('logout') }}" class="dropdown-item dropdown-item-danger"><i data-lucide="log-out" style="width:16px;height:16px;"></i> Logout</a>
+                </div>
+              </div>
+            {% else %}
+              {% if user and user.role == 'student' and user.streak %}
+                <div class="user-badge streak-badge" title="Daily Streak">
+                  <i class="fa-solid fa-fire text-amber-500"></i>
+                  <span>{{ user.streak }} Day Streak</span>
+                </div>
+              {% endif %}
+              
+              <div class="user-badge" title="User Profile">
+                <i class="fa-solid fa-circle-user"></i>
+                <span>{% if user %}{{ user.email }}{% else %}Guest{% endif %}</span>
+              </div>
+              
+              <div class="avatar" title="Avatar">
+                {% if user %}
+                  {{ user.name[0] | upper }}
+                {% else %}
+                  G
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </header>
+        
+        <!-- Page Contents -->
+        <main class="dashboard-content" role="main">
+          {% block dashboard_content %}{% endblock %}
+        </main>
+      </div>
+      
+      <!-- Sidebar Overlay for Mobile -->
+      <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    </div>
+
+  {% else %}
+    <!-- Public Layout -->
+    <header class="public-nav" id="public-navbar">
+      <a href="{{ url_for('home') }}#hero" class="logo">
+        <i class="fa-solid fa-brain"></i> AI Interview
+      </a>
+      
+      <nav>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="{{ url_for('home') }}#hero">Home</a></li>
+          <li><a href="{{ url_for('home') }}#features">Features</a></li>
+          <li><a href="{{ url_for('home') }}#how-it-works">How It Works</a></li>
+          <li><a href="{{ url_for('home') }}#about">About</a></li>
+          <li><a href="{{ url_for('home') }}#contact">Contact</a></li>
+        </ul>
+      </nav>
+      
+      <div class="nav-actions">
+        {% if user %}
+          {% if user.role == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">Admin Dashboard</a>
+          {% else %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Dashboard</a>
+          {% endif %}
+          <a href="{{ url_for('logout') }}" class="btn btn-outline">Logout</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-secondary">Login</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary">Get Started</a>
+        {% endif %}
+      </div>
+      
+      <button class="hamburger" id="hamburger-btn" aria-label="Toggle Menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </header>
+    
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  {% endif %}
+
+  <!-- Global scripts for UI interactions -->
+  <script>
+    // Public Navbar Hamburger Toggle
+    const hamburgerBtn = document.getElementById('hamburger-btn');
+    const publicNavbar = document.getElementById('public-navbar');
+    
+    if (hamburgerBtn && publicNavbar) {
+      hamburgerBtn.addEventListener('click', () => {
+        publicNavbar.classList.toggle('mobile-active');
+      });
+      
+      // Close menu on navigation link click
+      const navAnchorLinks = publicNavbar.querySelectorAll('.nav-links a');
+      navAnchorLinks.forEach(link => {
+        link.addEventListener('click', () => {
+          publicNavbar.classList.remove('mobile-active');
+        });
+      });
+    }
+
+    // Dashboard Sidebar Toggle for Mobile
+    const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+    const dashboardSidebar = document.getElementById('dashboard-sidebar');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    
+    if (sidebarToggleBtn && dashboardSidebar) {
+      sidebarToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isActive = dashboardSidebar.classList.toggle('active');
+        sidebarToggleBtn.setAttribute('aria-expanded', isActive.toString());
+        if (sidebarOverlay) sidebarOverlay.classList.toggle('active', isActive);
+      });
+      
+      // Close sidebar on overlay click
+      if (sidebarOverlay) {
+        sidebarOverlay.addEventListener('click', () => {
+          dashboardSidebar.classList.remove('active');
+          sidebarToggleBtn.setAttribute('aria-expanded', 'false');
+          sidebarOverlay.classList.remove('active');
+        });
+      }
+      
+      // Close sidebar when clicking outside of it on mobile
+      document.addEventListener('click', (e) => {
+        if (window.innerWidth <= 768 && dashboardSidebar.classList.contains('active')) {
+          if (!dashboardSidebar.contains(e.target) && e.target !== sidebarToggleBtn) {
+            dashboardSidebar.classList.remove('active');
+            sidebarToggleBtn.setAttribute('aria-expanded', 'false');
+            if (sidebarOverlay) sidebarOverlay.classList.remove('active');
+          }
+        }
+      });
+    }
+
+    // Initialize Lucide icons
+    if (typeof lucide !== 'undefined') {
+      lucide.createIcons();
+    }
+
+    // Admin Profile Dropdown Toggle
+    const adminDropdown = document.getElementById('admin-profile-dropdown');
+    const dropdownMenu = document.getElementById('profile-dropdown-menu');
+    if (adminDropdown && dropdownMenu) {
+      adminDropdown.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropdownMenu.classList.toggle('show');
+      });
+      document.addEventListener('click', () => {
+        dropdownMenu.classList.remove('show');
+      });
+    }
+
+    // Intersection Observer for public navigation scroll active state
+    if (document.querySelector('.public-nav')) {
+      const sections = document.querySelectorAll('section[id]');
+      const navLinks = document.querySelectorAll('.nav-links a');
+
+      window.addEventListener('scroll', () => {
+        let currentSectionId = '';
+        const scrollPosition = window.scrollY + 120; // offset
+
+        sections.forEach(section => {
+          const sectionTop = section.offsetTop;
+          const sectionHeight = section.offsetHeight;
+          if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
+            currentSectionId = section.getAttribute('id');
+          }
+        });
+
+        navLinks.forEach(link => {
+          link.classList.remove('active');
+          if (link.getAttribute('href').includes('#' + currentSectionId)) {
+            link.classList.add('active');
+          }
+        });
+      });
+    }
+
+    // Generic interaction handler for UI prototype buttons
+    document.addEventListener('DOMContentLoaded', () => {
+      if (document.querySelector('.dashboard-layout')) {
+        const globalToast = document.createElement('div');
+        globalToast.className = 'toast';
+        globalToast.style.zIndex = '9999';
+        globalToast.innerHTML = '<i data-lucide="info"></i><span id="global-toast-msg"></span>';
+        document.body.appendChild(globalToast);
+
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('button.btn, button.action-btn, .filter-tab, .pagination-btn');
+          if (btn && !btn.hasAttribute('onclick') && !btn.id && btn.type !== 'submit') {
+            e.preventDefault();
+            
+            // Handle filter tabs visual selection
+            if (btn.classList.contains('filter-tab') || btn.classList.contains('pagination-btn')) {
+              const siblings = btn.parentElement.children;
+              for(let i=0; i<siblings.length; i++) {
+                siblings[i].classList.remove('active');
+              }
+              btn.classList.add('active');
+              return;
+            }
+
+            // Show toast for generic actions
+            let actionName = btn.title || btn.innerText.trim();
+            if (!actionName) {
+              const icon = btn.querySelector('i');
+              if (icon) actionName = icon.getAttribute('data-lucide') + ' action';
+              else actionName = 'Action';
+            }
+            
+            document.getElementById('global-toast-msg').innerText = actionName + ' (Prototype feature)';
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            
+            globalToast.classList.add('show');
+            setTimeout(() => globalToast.classList.remove('show'), 2500);
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

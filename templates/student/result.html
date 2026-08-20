@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+
+{% block title %}Interview Report - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="result-header" id="student-result-container">
+  
+  <!-- Score Ring Wrapper -->
+  <div class="score-circle-wrapper">
+    <svg class="score-circle-svg">
+      <circle class="score-circle-bg" cx="80" cy="80" r="70"></circle>
+      <circle class="score-circle-fill" id="score-ring" cx="80" cy="80" r="70"></circle>
+    </svg>
+    <div class="score-text">
+      <div class="score-percentage" id="score-percentage-text">0%</div>
+      <div class="score-label">Score</div>
+    </div>
+  </div>
+  
+  <div style="margin-top: 1rem;">
+    <!-- Grade Badge -->
+    {% if result.score >= 80 %}
+      <span class="grade-badge badge-success" id="result-grade">
+        <i class="fa-solid fa-medal"></i> Excellent
+      </span>
+      <p style="color: var(--text-muted); font-size: 1.05rem; margin-top: 0.5rem;">Fantastic performance! You demonstrated exceptional depth and sharp vocabulary.</p>
+    {% elif result.score >= 60 %}
+      <span class="grade-badge badge-warning" id="result-grade">
+        <i class="fa-solid fa-thumbs-up"></i> Good
+      </span>
+      <p style="color: var(--text-muted); font-size: 1.05rem; margin-top: 0.5rem;">Solid answers, with a few gaps in terminology or scenario details. You are very close!</p>
+    {% else %}
+      <span class="grade-badge badge-danger" id="result-grade">
+        <i class="fa-solid fa-triangle-exclamation"></i> Needs Work
+      </span>
+      <p style="color: var(--text-muted); font-size: 1.05rem; margin-top: 0.5rem;">Some logical and conceptual gaps identified. review the feedback below to optimize.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Strengths and Weaknesses Grid -->
+<div class="result-grids">
+  <!-- Strengths -->
+  <div class="glass-card result-card strengths-card" id="result-strengths-card">
+    <h3><i class="fa-regular fa-circle-check" style="color: var(--success-color);"></i> Core Strengths</h3>
+    <ul class="result-list">
+      {% for strength in result.strengths %}
+        <li>{{ strength }}</li>
+      {% else %}
+        <li>Strong structural outline and clear communication structure.</li>
+        <li>Mentioned core lifecycle and runtime terms accurately.</li>
+        <li>Clean explanation of modular state and data boundaries.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  
+  <!-- Weaknesses -->
+  <div class="glass-card result-card weaknesses-card" id="result-weaknesses-card">
+    <h3><i class="fa-solid fa-triangle-exclamation" style="color: var(--danger-color);"></i> Gaps & Weaknesses</h3>
+    <ul class="result-list">
+      {% for weakness in result.weaknesses %}
+        <li>{{ weakness }}</li>
+      {% else %}
+        <li>Missed mentioning complexity bounds (Big O times) for algorithms.</li>
+        <li>Could provide more real-world testing and debugging examples.</li>
+        <li>Ensure you outline failure bounds or edge cases for inputs.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<!-- Detailed Question & Answer Review (Accordion) -->
+<h3 class="result-section-title">Detailed Q&A Breakdown</h3>
+<div class="accordion" id="report-accordion">
+  {% for item in result.questions_feedback %}
+    <div class="accordion-item" id="accordion-item-{{ loop.index }}">
+      <div class="accordion-header" onclick="toggleAccordion({{ loop.index }})">
+        <div class="accordion-title-block">
+          <span class="accordion-index">{{ loop.index }}</span>
+          <span class="accordion-question">{{ item.question }}</span>
+        </div>
+        <div class="accordion-meta">
+          <span class="badge {% if item.similarity >= 80 %}badge-success{% elif item.similarity >= 60 %}badge-warning{% else %}badge-danger{% endif %}">
+            {{ item.similarity }}% Match
+          </span>
+          <i class="fa-solid fa-chevron-down accordion-chevron"></i>
+        </div>
+      </div>
+      
+      <div class="accordion-content">
+        <!-- User Answer -->
+        <div class="qa-feedback-block">
+          <div class="qa-label">Your Submitted Answer</div>
+          <p class="qa-text">{% if item.user_answer %}{{ item.user_answer }}{% else %}<em style="color: var(--text-muted);">No answer provided (Time limit expired).</em>{% endif %}</p>
+        </div>
+        
+        <!-- AI Feedback -->
+        <div class="qa-feedback-block">
+          <div class="qa-label" style="color: #F59E0B;">AI Assessment & Feedback</div>
+          <p class="qa-text" style="border-left: 3px solid #F59E0B;">{{ item.feedback }}</p>
+        </div>
+        
+        <!-- Ideal Answer Guidelines -->
+        <div class="qa-feedback-block" style="margin-bottom: 0;">
+          <div class="qa-label" style="color: var(--success-color);">Model Answer Guidelines</div>
+          <p class="qa-text" style="border-left: 3px solid var(--success-color);">{{ item.ideal_guide }}</p>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Action Buttons -->
+<div class="result-actions" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: center; margin-top: 2rem;">
+  <a href="{{ url_for('start_interview') }}" class="btn btn-outline btn-lg" id="result-retry-btn">
+    <i class="fa-solid fa-rotate-left"></i> Practice Another Role
+  </a>
+  <button id="export-drive-btn" class="btn btn-secondary btn-lg" style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; border: 1px solid rgba(124, 58, 237, 0.3); background: rgba(124, 58, 237, 0.1); color: #fff;">
+    <i class="fa-brands fa-google-drive text-emerald-400" id="drive-btn-icon"></i>
+    <span id="drive-btn-text">Save to Google Drive</span>
+  </button>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg" id="result-dash-btn">
+    <i class="fa-solid fa-chart-line"></i> Go to Dashboard
+  </a>
+</div>
+
+<!-- Load Drive Integration Script -->
+<script src="/public/js/drive-auth.js"></script>
+
+<script>
+  // Dynamic Accordion Handler
+  function toggleAccordion(index) {
+    const activeItem = document.getElementById(`accordion-item-${index}`);
+    const isActive = activeItem.classList.contains('active');
+    
+    // Close all accordion items first (optional, for accordion-only behavior)
+    document.querySelectorAll('.accordion-item').forEach(item => {
+      item.classList.remove('active');
+    });
+    
+    // Toggle clicked item
+    if (!isActive) {
+      activeItem.classList.add('active');
+    }
+  }
+
+  // Animated Circular Score Ring
+  document.addEventListener('DOMContentLoaded', () => {
+    const finalScore = {{ result.score | default(0) }};
+    const ring = document.getElementById('score-ring');
+    const scoreText = document.getElementById('score-percentage-text');
+    
+    // Calculate stroke offset: 440 is the circle circumference
+    const offset = 440 - (440 * finalScore) / 100;
+    
+    // Delay slightly for visual effect
+    setTimeout(() => {
+      ring.style.strokeDashoffset = offset;
+      
+      // Counting text number effect
+      let currentPercent = 0;
+      const countInterval = setInterval(() => {
+        if (currentPercent >= finalScore) {
+          scoreText.textContent = `${finalScore}%`;
+          clearInterval(countInterval);
+        } else {
+          currentPercent++;
+          scoreText.textContent = `${currentPercent}%`;
+        }
+      }, 15);
+    }, 300);
+    
+    // Auto expand first accordion item on load
+    if (document.querySelector('.accordion-item')) {
+      toggleAccordion(1);
+    }
+
+    // Google Drive Export Button Handler
+    const exportBtn = document.getElementById('export-drive-btn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', async () => {
+        const btnText = document.getElementById('drive-btn-text');
+        const btnIcon = document.getElementById('drive-btn-icon');
+        const originalText = btnText.textContent;
+        const originalIconClass = btnIcon.className;
+
+        try {
+          // Change UI to Loading
+          btnText.textContent = "Connecting...";
+          btnIcon.className = "fa-solid fa-spinner animate-spin text-violet-400";
+
+          // 1. Initialize Firebase
+          await DriveAuth.initFirebase();
+
+          // 2. Check if logged in, otherwise start sign-in popup
+          let accessToken = DriveAuth.getAccessToken();
+          if (!accessToken) {
+            btnText.textContent = "Please sign in...";
+            const loginResult = await DriveAuth.signInWithGoogleDrive();
+            accessToken = loginResult.accessToken;
+          }
+
+          btnText.textContent = "Exporting to Drive...";
+          btnIcon.className = "fa-solid fa-cloud-arrow-up text-violet-400 animate-pulse";
+
+          // 3. Collect assessment data
+          const attemptData = {
+            role: "{{ attempt.role | default('Mock Interview') | escape }}",
+            difficulty: "{{ attempt.difficulty | default('Medium') | escape }}",
+            date: "{{ attempt.date | default('2026-07-16') | escape }}",
+            score: {{ attempt.score | default(0) }},
+            details: {
+              strengths: {{ result.strengths | default([]) | tojson | safe }},
+              weaknesses: {{ result.weaknesses | default([]) | tojson | safe }},
+              questions_feedback: {{ result.questions_feedback | default([]) | tojson | safe }}
+            }
+          };
+
+          // 4. Generate markdown representation
+          const fileName = `AI_Interview_Feedback_${attemptData.role.replace(/\s+/g, '_')}_${attemptData.difficulty}_${attemptData.date}.md`;
+          const markdownContent = generateMarkdownReport(attemptData);
+
+          // 5. Find or Create Folder "AI Mock Interviews"
+          const folderId = await DriveAuth.getOrCreateFolder('AI Mock Interviews');
+
+          // 6. Write file in Google Drive
+          const resultFile = await DriveAuth.createMarkdownFileInFolder(folderId, fileName, markdownContent);
+
+          // 7. Success UI State
+          btnText.textContent = "Saved to Google Drive!";
+          btnIcon.className = "fa-solid fa-circle-check text-emerald-400";
+          exportBtn.style.background = "rgba(16, 185, 129, 0.15)";
+          exportBtn.style.borderColor = "rgba(16, 185, 129, 0.4)";
+          
+          // Show alert with file link
+          setTimeout(() => {
+            const openLink = window.confirm("Feedback successfully exported to your Google Drive folder 'AI Mock Interviews'! Would you like to open it now?");
+            if (openLink && resultFile.webViewLink) {
+              window.open(resultFile.webViewLink, '_blank');
+            }
+          }, 300);
+
+        } catch (err) {
+          console.error("Failed to export to Google Drive:", err);
+          alert("Could not export feedback: " + err.message);
+          btnText.textContent = originalText;
+          btnIcon.className = originalIconClass;
+        }
+      });
+    }
+  });
+
+  // Helper to format markdown report
+  function generateMarkdownReport(attempt) {
+    const details = attempt.details;
+    let md = `# AI Mock Interview Feedback Report\n\n`;
+    md += `**Role Focus:** ${attempt.role}\n`;
+    md += `**Difficulty Level:** ${attempt.difficulty}\n`;
+    md += `**Assessment Date:** ${attempt.date}\n`;
+    md += `**Overall Score:** ${attempt.score}%\n\n`;
+    md += `---\n\n`;
+    
+    md += `## 🌟 Core Strengths\n`;
+    if (details.strengths && details.strengths.length > 0) {
+      details.strengths.forEach(s => {
+        md += `- ${s}\n`;
+      });
+    } else {
+      md += `- Strong structural outline and clear communication.\n`;
+    }
+    md += `\n`;
+    
+    md += `## ⚠️ Gaps & Weaknesses\n`;
+    if (details.weaknesses && details.weaknesses.length > 0) {
+      details.weaknesses.forEach(w => {
+        md += `- ${w}\n`;
+      });
+    } else {
+      md += `- Review complexity boundaries (Big O) and add detailed parameters.\n`;
+    }
+    md += `\n`;
+    
+    md += `---\n\n`;
+    md += `## 📝 Detailed Question Breakdown\n\n`;
+    
+    if (details.questions_feedback && details.questions_feedback.length > 0) {
+      details.questions_feedback.forEach((item, index) => {
+        md += `### Q${index + 1}: ${item.question}\n`;
+        md += `**AI Similarity Match:** ${item.similarity}%\n\n`;
+        md += `#### Your Answer:\n> ${item.user_answer || "*(No answer provided)*"}\n\n`;
+        md += `#### AI Assessment & Feedback:\n> ${item.feedback}\n\n`;
+        md += `#### Model Answer Guidelines:\n> ${item.ideal_guide}\n\n`;
+        md += `---\n\n`;
+      });
+    }
+    
+    md += `\n*Report automatically compiled and saved from the AI Mock Interview Platform.*`;
+    return md;
+  }
+</script>
+{% endblock %}

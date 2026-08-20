@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maintenance Mode | AI Mock Interview Platform</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/public/css/style.css">
+  <style>
+    .maintenance-page {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      background: var(--bg-color);
+      text-align: center;
+    }
+    .maintenance-container {
+      max-width: 560px;
+      animation: fadeInUp 0.6s ease;
+    }
+    .maintenance-illustration {
+      margin: 0 auto 2rem;
+      width: 220px;
+      height: 220px;
+    }
+    .maintenance-title {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.025em;
+    }
+    .maintenance-message {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 2rem;
+      max-width: 440px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    /* Estimated downtime */
+    .downtime-card {
+      background: var(--bg-card);
+      border: 1px solid var(--bg-card-border);
+      border-radius: var(--border-radius);
+      padding: 1.5rem 2rem;
+      margin-bottom: 2rem;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03);
+    }
+    .downtime-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .downtime-timer {
+      display: flex;
+      gap: 1.5rem;
+    }
+    .downtime-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .downtime-value {
+      font-family: 'Poppins', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      line-height: 1;
+    }
+    .downtime-unit-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      margin-top: 0.3rem;
+    }
+    /* Progress indicator */
+    .maintenance-progress {
+      margin-bottom: 2rem;
+    }
+    .progress-track {
+      width: 100%;
+      max-width: 300px;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 3px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 65%;
+      background: linear-gradient(90deg, var(--primary-color), var(--success-color));
+      border-radius: 3px;
+      animation: progressPulse 2s ease-in-out infinite;
+    }
+    .progress-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+    /* Social links */
+    .maintenance-social {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-top: 2.5rem;
+    }
+    .maintenance-social a {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--bg-card-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+    .maintenance-social a:hover {
+      background: var(--primary-color);
+      color: #FFFFFF;
+      border-color: var(--primary-color);
+      transform: translateY(-3px);
+      box-shadow: 0 5px 15px rgba(79, 70, 229, 0.3);
+    }
+    .maintenance-footer {
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes progressPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    @keyframes wrenchSwing {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(10deg); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="maintenance-page">
+    <div class="maintenance-container">
+      <!-- SVG Illustration -->
+      <div class="maintenance-illustration">
+        <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" style="animation: float 5s ease-in-out infinite;">
+          <!-- Background circle -->
+          <circle cx="110" cy="110" r="100" fill="rgba(79, 70, 229, 0.03)" stroke="rgba(79, 70, 229, 0.08)" stroke-width="1.5"/>
+          <!-- Server rack -->
+          <rect x="65" y="70" width="90" height="80" rx="10" fill="var(--bg-card)" stroke="var(--bg-card-border)" stroke-width="2"/>
+          <!-- Server lines -->
+          <rect x="80" y="85" width="50" height="6" rx="3" fill="#E2E8F0"/>
+          <rect x="80" y="100" width="35" height="6" rx="3" fill="#E2E8F0"/>
+          <rect x="80" y="115" width="45" height="6" rx="3" fill="#E2E8F0"/>
+          <!-- Status dots -->
+          <circle cx="145" cy="88" r="4" fill="var(--warning-color)"/>
+          <circle cx="145" cy="103" r="4" fill="var(--warning-color)"/>
+          <circle cx="145" cy="118" r="4" fill="#E2E8F0"/>
+          <!-- Wrench -->
+          <g style="transform-origin: 160px 60px; animation: wrenchSwing 3s ease-in-out infinite;">
+            <path d="M150 50L170 70M160 45C163 42 168 42 171 45C174 48 174 53 171 56L160 45Z" stroke="var(--primary-color)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- Sparkles -->
+          <circle cx="50" cy="55" r="2.5" fill="var(--primary-color)" opacity="0.3"/>
+          <circle cx="180" cy="140" r="2" fill="var(--success-color)" opacity="0.4"/>
+          <circle cx="45" cy="160" r="1.5" fill="var(--primary-color)" opacity="0.25"/>
+          <!-- Decorative dots -->
+          <circle cx="170" cy="170" r="3" fill="var(--primary-color)" opacity="0.15"/>
+          <circle cx="55" cy="100" r="2" fill="var(--success-color)" opacity="0.2"/>
+        </svg>
+      </div>
+
+      <h1 class="maintenance-title">
+        <i class="fa-solid fa-wrench" style="color: var(--primary-color); font-size: 1.5rem; margin-right: 0.3rem;"></i>
+        Under Maintenance
+      </h1>
+      <p class="maintenance-message">We're performing scheduled maintenance to improve your experience. The platform will be back shortly.</p>
+      
+      <!-- Estimated Downtime -->
+      <div class="downtime-card">
+        <span class="downtime-label">Estimated Time Remaining</span>
+        <div class="downtime-timer">
+          <div class="downtime-unit">
+            <span class="downtime-value" id="countdown-hours">01</span>
+            <span class="downtime-unit-label">Hours</span>
+          </div>
+          <div class="downtime-unit">
+            <span class="downtime-value" id="countdown-minutes">45</span>
+            <span class="downtime-unit-label">Minutes</span>
+          </div>
+          <div class="downtime-unit">
+            <span class="downtime-value" id="countdown-seconds">30</span>
+            <span class="downtime-unit-label">Seconds</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Progress Indicator -->
+      <div class="maintenance-progress">
+        <div class="progress-track">
+          <div class="progress-fill"></div>
+        </div>
+        <p class="progress-label">Maintenance in progress — 65% complete</p>
+      </div>
+      
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">Follow us for real-time updates:</p>
+      
+      <!-- Social Links -->
+      <div class="maintenance-social">
+        <a href="#" aria-label="Twitter"><i class="fa-brands fa-twitter"></i></a>
+        <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+        <a href="#" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+        <a href="#" aria-label="Discord"><i class="fa-brands fa-discord"></i></a>
+      </div>
+      
+      <div class="maintenance-footer">
+        <p>Questions? Reach out at <a href="mailto:support@crackai.io" style="color: var(--primary-color); font-weight: 500;">support@crackai.io</a></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Countdown timer simulation
+    let totalSeconds = 1 * 3600 + 45 * 60 + 30;
+    
+    function updateCountdown() {
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      
+      document.getElementById('countdown-hours').textContent = hours.toString().padStart(2, '0');
+      document.getElementById('countdown-minutes').textContent = minutes.toString().padStart(2, '0');
+      document.getElementById('countdown-seconds').textContent = seconds.toString().padStart(2, '0');
+      
+      if (totalSeconds > 0) {
+        totalSeconds--;
+      }
+    }
+    
+    setInterval(updateCountdown, 1000);
+  </script>
+</body>
+</html>
