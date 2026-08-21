@@ -27,11 +27,13 @@ async function initGoogleIdentity() {
   await loadScript('https://accounts.google.com/gsi/client');
   
   try {
-    const res = await fetch('/api/firebase-config');
-    const config = await res.json();
+    const clientId = window.GOOGLE_CLIENT_ID;
+    if (!clientId || clientId.trim() === '') {
+      throw new Error("GOOGLE_CLIENT_ID is not configured");
+    }
     
     window.googleTokenClient = google.accounts.oauth2.initTokenClient({
-      client_id: config.oAuthClientId,
+      client_id: clientId,
       scope: 'https://www.googleapis.com/auth/drive email profile',
       callback: (tokenResponse) => {
         if (tokenResponse && tokenResponse.access_token) {

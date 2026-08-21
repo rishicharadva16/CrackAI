@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+
+{% block title %}Developer - CrackAI{% endblock %}
+
+{% block dashboard_content %}
+<style>
+  .dev-hero {
+    text-align: center;
+    padding: 2.5rem 1.5rem 2rem;
+    margin-bottom: 2rem;
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(16, 185, 129, 0.06));
+    border-radius: 16px;
+    border: 1px solid var(--bg-card-border);
+  }
+
+  .dev-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color), #10b981);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0 auto 1.25rem;
+    box-shadow: 0 8px 25px rgba(79, 70, 229, 0.25);
+    letter-spacing: -1px;
+  }
+
+  .dev-name {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--text-color);
+    margin-bottom: 0.35rem;
+  }
+
+  .dev-title {
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    margin-bottom: 1.25rem;
+  }
+
+  .dev-social-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .dev-social-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.25s ease;
+    border: 1px solid var(--bg-card-border);
+    background: var(--bg-card);
+    color: var(--text-color);
+  }
+
+  .dev-social-link:hover {
+    border-color: var(--primary-color);
+    background: rgba(79, 70, 229, 0.06);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+  }
+
+  .dev-social-link i {
+    font-size: 1.1rem;
+  }
+
+  .dev-social-link.github i { color: #6e5494; }
+  .dev-social-link.linkedin i { color: #0A66C2; }
+  .dev-social-link.email i { color: var(--primary-color); }
+
+  .dev-section-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .dev-section-title i {
+    color: var(--primary-color);
+    font-size: 1.1rem;
+  }
+
+  .dev-about-text {
+    font-size: 0.98rem;
+    color: var(--text-muted);
+    line-height: 1.75;
+    margin-bottom: 0;
+  }
+
+  .dev-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  @media (max-width: 768px) {
+    .dev-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .tech-stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .tech-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: var(--bg-card);
+    border: 1px solid var(--bg-card-border);
+    color: var(--text-color);
+    transition: all 0.2s ease;
+  }
+
+  .tech-chip:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(79, 70, 229, 0.08);
+  }
+
+  .tech-chip i {
+    font-size: 1rem;
+    width: 18px;
+    text-align: center;
+  }
+
+  .feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .feature-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.6rem 0;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--bg-card-border);
+  }
+
+  .feature-list li:last-child {
+    border-bottom: none;
+  }
+
+  .feature-list li i {
+    color: var(--success-color);
+    font-size: 0.85rem;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  .dev-footer-note {
+    text-align: center;
+    padding: 1.5rem;
+    margin-top: 1rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    border-top: 1px solid var(--bg-card-border);
+  }
+
+  .dev-footer-note i {
+    color: #ef4444;
+  }
+</style>
+
+<!-- Developer Hero Card -->
+<div class="dev-hero">
+  <div class="dev-avatar">RC</div>
+  <h1 class="dev-name">Rishi Charadva</h1>
+  <p class="dev-title">Full Stack Developer & AI Enthusiast</p>
+
+  <div class="dev-social-links">
+    <a href="https://github.com/rishicharadva16" target="_blank" class="dev-social-link github">
+      <i class="fa-brands fa-github"></i> GitHub
+    </a>
+    <a href="https://www.linkedin.com/in/rishicharadva" target="_blank" class="dev-social-link linkedin">
+      <i class="fa-brands fa-linkedin"></i> LinkedIn
+    </a>
+    <a href="mailto:bsoni3416@gmail.com" class="dev-social-link email">
+      <i class="fa-solid fa-envelope"></i> bsoni3416@gmail.com
+    </a>
+  </div>
+</div>
+
+<!-- About & Features Grid -->
+<div class="dev-grid">
+  <!-- About the Project -->
+  <div class="glass-card" style="padding: 1.75rem;">
+    <h3 class="dev-section-title">
+      <i class="fa-solid fa-lightbulb"></i> About CrackAI
+    </h3>
+    <p class="dev-about-text">
+      <strong>CrackAI</strong> is an AI-powered mock interview platform designed to help students and job seekers prepare for technical interviews. 
+      It combines dynamic AI question generation, real-time evaluation, speech recognition, and comprehensive performance analytics — all in a modern, intuitive interface.
+    </p>
+    <p class="dev-about-text" style="margin-top: 0.75rem;">
+      Built as a full-stack project leveraging the <strong>Groq AI API</strong> for ultra-fast inference, <strong>MongoDB Atlas</strong> for cloud data storage, and <strong>Express + Nunjucks</strong> for a seamless server-rendered experience.
+    </p>
+  </div>
+
+  <!-- Key Features -->
+  <div class="glass-card" style="padding: 1.75rem;">
+    <h3 class="dev-section-title">
+      <i class="fa-solid fa-star"></i> Key Features
+    </h3>
+    <ul class="feature-list">
+      <li><i class="fa-solid fa-check-circle"></i> AI-generated interview questions tailored by role, difficulty, and experience</li>
+      <li><i class="fa-solid fa-check-circle"></i> Real-time AI evaluation with detailed strengths/weakness analysis</li>
+      <li><i class="fa-solid fa-check-circle"></i> Upload your own datasets (CSV, JSON, PDF) for custom practice</li>
+      <li><i class="fa-solid fa-check-circle"></i> Speech-to-Text & Text-to-Speech for realistic interview simulation</li>
+      <li><i class="fa-solid fa-check-circle"></i> Comprehensive performance dashboard with history tracking</li>
+      <li><i class="fa-solid fa-check-circle"></i> Company-specific interview preparation (Google, Amazon, Microsoft, etc.)</li>
+      <li><i class="fa-solid fa-check-circle"></i> Admin panel for managing users, questions, and analytics</li>
+    </ul>
+  </div>
+</div>
+
+<!-- Tech Stack -->
+<div class="glass-card" style="padding: 1.75rem; margin-bottom: 2rem;">
+  <h3 class="dev-section-title">
+    <i class="fa-solid fa-layer-group"></i> Tech Stack
+  </h3>
+  <div class="tech-stack-grid">
+    <div class="tech-chip"><i class="fa-brands fa-node-js" style="color: #68a063;"></i> Node.js</div>
+    <div class="tech-chip"><i class="fa-brands fa-js" style="color: #f7df1e;"></i> TypeScript</div>
+    <div class="tech-chip"><i class="fa-solid fa-server" style="color: #4f46e5;"></i> Express.js</div>
+    <div class="tech-chip"><i class="fa-solid fa-database" style="color: #47a248;"></i> MongoDB Atlas</div>
+    <div class="tech-chip"><i class="fa-solid fa-brain" style="color: #10b981;"></i> Groq AI (Llama)</div>
+    <div class="tech-chip"><i class="fa-solid fa-robot" style="color: #f59e0b;"></i> Gemini AI</div>
+    <div class="tech-chip"><i class="fa-brands fa-html5" style="color: #e34c26;"></i> Nunjucks (HTML)</div>
+    <div class="tech-chip"><i class="fa-brands fa-css3-alt" style="color: #1572b6;"></i> CSS3</div>
+    <div class="tech-chip"><i class="fa-brands fa-js-square" style="color: #f0db4f;"></i> Vanilla JS</div>
+    <div class="tech-chip"><i class="fa-solid fa-chart-bar" style="color: #ff6384;"></i> Chart.js</div>
+    <div class="tech-chip"><i class="fa-solid fa-microphone" style="color: #ef4444;"></i> Web Speech API</div>
+    <div class="tech-chip"><i class="fa-brands fa-google-drive" style="color: #0f9d58;"></i> Google Drive</div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="dev-footer-note">
+  Made with <i class="fa-solid fa-heart"></i> by Rishi Charadva · CrackAI © 2026
+</div>
+
+{% endblock %}

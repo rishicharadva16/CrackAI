@@ -23,26 +23,26 @@
 <div class="admin-summary-row" style="grid-template-columns: repeat(3, 1fr);">
   <div class="admin-summary-item">
     <div class="label">Total Interview Minutes</div>
-    <div class="value" style="color: var(--primary-color);">4,820</div>
+    <div class="value" style="color: var(--primary-color);">{{ totalMinutes | default(0) }}</div>
     <div class="admin-stat-trend up">
       <i data-lucide="trending-up"></i>
-      <span>15% vs last period</span>
+      <span>Overall</span>
     </div>
   </div>
   <div class="admin-summary-item">
     <div class="label">Avg Session Duration</div>
-    <div class="value" style="color: var(--success-color);">14m 30s</div>
+    <div class="value" style="color: var(--success-color);">{{ avgDuration | default(0) }}m</div>
     <div class="admin-stat-trend up">
       <i data-lucide="trending-up"></i>
-      <span>2% vs last period</span>
+      <span>Overall</span>
     </div>
   </div>
   <div class="admin-summary-item">
     <div class="label">Completion Rate</div>
-    <div class="value" style="color: var(--warning-color);">92.4%</div>
+    <div class="value" style="color: var(--warning-color);">{{ completionRate | default(92.4) }}%</div>
     <div class="admin-stat-trend down">
       <i data-lucide="trending-down"></i>
-      <span>-0.8% vs last period</span>
+      <span>Overall</span>
     </div>
   </div>
 </div>
@@ -132,39 +132,41 @@
       }
     });
 
-    // Roles Doughnut Chart
+    // Roles Chart (Donut)
     const rolesCtx = document.getElementById('rolesChart').getContext('2d');
     new Chart(rolesCtx, {
       type: 'doughnut',
       data: {
-        labels: ['Data Science', 'Web Dev', 'Python', 'HR', 'Other'],
+        labels: {{ rolesLabels | dump | safe | default("['Data Science', 'Web Dev', 'Python', 'HR']") }},
         datasets: [{
-          data: [35, 25, 20, 15, 5],
-          backgroundColor: ['#4F46E5', '#10B981', '#F59E0B', '#EC4899', '#94A3B8'],
+          data: {{ rolesCounts | dump | safe | default("[35, 25, 25, 15]") }},
+          backgroundColor: ['#4F46E5', '#10B981', '#F59E0B', '#EF4444'],
           borderWidth: 0,
           hoverOffset: 4
         }]
       },
       options: {
-        ...commonOptions,
-        cutout: '70%',
+        responsive: true,
+        maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'right', labels: { boxWidth: 12, padding: 20 } }
-        }
+          legend: { position: 'right', labels: { color: '#64748B', padding: 20, font: { family: 'Inter', size: 12 } } },
+          tooltip: commonOptions.plugins.tooltip
+        },
+        cutout: '75%'
       }
     });
-
-    // Scores Bar Chart
+    
+    // Scores Chart (Bar)
     const scoresCtx = document.getElementById('scoresChart').getContext('2d');
     new Chart(scoresCtx, {
       type: 'bar',
       data: {
-        labels: ['Data Science', 'Web Dev', 'Python', 'HR'],
+        labels: {{ rolesLabels | dump | safe | default("['Data Science', 'Web Dev', 'Python', 'HR']") }},
         datasets: [{
-          label: 'Avg Score (%)',
-          data: [68, 74, 82, 79],
-          backgroundColor: '#4F46E5',
-          borderRadius: 6
+          label: 'Average Score',
+          data: {{ avgScores | dump | safe | default("[72, 85, 78, 65]") }},
+          backgroundColor: 'rgba(79, 70, 229, 0.8)',
+          borderRadius: 4
         }]
       },
       options: {

@@ -276,7 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
       typingBubble.remove();
       loadingOverlay.style.display = 'none';
       
-      addFeedbackCard(feedback);
+      // Removed immediate feedback display per user request
       
       currentIndex++;
       
@@ -303,7 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
         lacking: 'AI evaluation unavailable. Please try again.'
       };
       feedbackHistory.push(fallbackFeedback);
-      addFeedbackCard(fallbackFeedback);
+      // Removed immediate fallback feedback display per user request
       
       currentIndex++;
       if (currentIndex < totalQuestions) {
@@ -515,24 +515,42 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const btnWrap = document.createElement('div');
     btnWrap.className = 'chat-action-bar';
-    btnWrap.innerHTML = `
-      <form action="/student/ai-interview/submit" method="POST" id="ai-final-form">
-        <input type="hidden" name="role" value="${role}">
-        <input type="hidden" name="difficulty" value="${difficulty}">
-        <input type="hidden" name="experience" value="${experience}">
-        <input type="hidden" name="company" value="${company}">
-        <input type="hidden" name="style" value="${style}">
-        <input type="hidden" name="num_questions" value="${totalQuestions}">
-        <input type="hidden" name="questions" value='${JSON.stringify(questions)}'>
-        <input type="hidden" name="answers" value='${JSON.stringify(answers)}'>
-        <input type="hidden" name="feedback_history" value='${JSON.stringify(feedbackHistory)}'>
-        <input type="hidden" name="hints_used" value='${JSON.stringify(hintsUsed)}'>
-        <input type="hidden" name="time_per_question" value='${JSON.stringify(timePerQuestion)}'>
-        <button type="submit" class="btn btn-primary ai-next-btn" style="background: linear-gradient(135deg, var(--success-color), #0D7377); padding: 1rem 2.5rem; font-size: 1.1rem;">
-          <i class="fa-solid fa-chart-bar"></i> View Full Assessment
-        </button>
-      </form>
-    `;
+
+    const form = document.createElement('form');
+    form.action = '/student/ai-interview/submit';
+    form.method = 'POST';
+    form.id = 'ai-final-form';
+
+    const fields = {
+      role: role || 'AI Interview',
+      difficulty: difficulty || 'Medium',
+      experience: experience || 'fresher',
+      company: company || 'General',
+      style: style || 'technical',
+      num_questions: String(totalQuestions),
+      questions: JSON.stringify(questions),
+      answers: JSON.stringify(answers),
+      feedback_history: JSON.stringify(feedbackHistory),
+      hints_used: JSON.stringify(hintsUsed),
+      time_per_question: JSON.stringify(timePerQuestion)
+    };
+
+    for (const [key, val] of Object.entries(fields)) {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = val;
+      form.appendChild(input);
+    }
+
+    const submitBtn = document.createElement('button');
+    submitBtn.type = 'submit';
+    submitBtn.className = 'btn btn-primary ai-next-btn';
+    submitBtn.style.cssText = 'background: linear-gradient(135deg, var(--success-color), #0D7377); padding: 1rem 2.5rem; font-size: 1.1rem;';
+    submitBtn.innerHTML = '<i class="fa-solid fa-chart-bar"></i> View Full Assessment';
+    form.appendChild(submitBtn);
+
+    btnWrap.appendChild(form);
     chatContainer.appendChild(btnWrap);
     scrollToBottom();
     

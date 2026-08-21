@@ -668,6 +668,23 @@ footer {
   color: #FFFFFF !important;
 }
 
+.sidebar-divider {
+  height: 1px;
+  background: var(--bg-card-border);
+  margin: 1.25rem 0.5rem 0.75rem;
+}
+
+.sidebar-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--text-muted);
+  opacity: 0.7;
+  padding: 0.25rem 1.2rem;
+  margin-bottom: 0.25rem;
+}
+
 .sidebar-footer {
   margin-top: auto;
 }
@@ -2945,7 +2962,7 @@ tbody tr:hover {
 
 .chat-container {
   flex: 1;
-  max-width: 800px;
+  max-width: 650px;
   margin: 0 auto;
   width: 100%;
   overflow-y: auto;
@@ -3053,7 +3070,7 @@ tbody tr:hover {
 
 /* AI Input Area */
 .ai-input-area {
-  max-width: 800px;
+  max-width: 650px;
   margin: 0 auto;
   width: 100%;
   position: sticky;

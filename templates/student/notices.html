@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+
+{% block title %}Notices & Announcements - CrackAI{% endblock %}
+
+{% block dashboard_content %}
+<style>
+  .notices-header {
+    margin-bottom: 2rem;
+  }
+
+  .notices-header h2 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .notices-header h2 i {
+    color: var(--primary-color);
+  }
+
+  .notices-header p {
+    font-size: 0.98rem;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .notice-card {
+    padding: 1.5rem 1.75rem;
+    border-radius: 14px;
+    margin-bottom: 1rem;
+    border: 1px solid var(--bg-card-border);
+    background: var(--bg-card);
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .notice-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    border-radius: 4px 0 0 4px;
+  }
+
+  .notice-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+  }
+
+  .notice-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .notice-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .notice-card-header h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0;
+  }
+
+  .notice-card-body {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+    padding-left: 0;
+  }
+
+  .notice-card-body ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.3rem;
+  }
+
+  .notice-card-body ul li {
+    margin-bottom: 0.35rem;
+  }
+
+  .notice-card-body code {
+    background: rgba(79, 70, 229, 0.08);
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.87rem;
+    font-weight: 600;
+    color: var(--primary-color);
+  }
+
+  /* Severity styles */
+  .notice-warning::before { background: #f59e0b; }
+  .notice-warning .notice-icon { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+
+  .notice-info::before { background: #3b82f6; }
+  .notice-info .notice-icon { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
+
+  .notice-caution::before { background: #ef4444; }
+  .notice-caution .notice-icon { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
+
+  .notice-success::before { background: #10b981; }
+  .notice-success .notice-icon { background: rgba(16, 185, 129, 0.12); color: #10b981; }
+
+  .notice-purple::before { background: #8b5cf6; }
+  .notice-purple .notice-icon { background: rgba(139, 92, 246, 0.12); color: #8b5cf6; }
+
+  .notice-timestamp {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    opacity: 0.7;
+    margin-top: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .notice-divider {
+    border: none;
+    border-top: 1px dashed var(--bg-card-border);
+    margin: 1.5rem 0;
+  }
+
+  .notices-section-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .notices-section-label i {
+    font-size: 0.8rem;
+  }
+</style>
+
+<!-- Header -->
+<div class="notices-header">
+  <h2><i class="fa-solid fa-bell"></i> Notices & Service Information</h2>
+  <p>Stay informed about platform capabilities, limitations, and important updates.</p>
+</div>
+
+<!-- Active Alerts -->
+<div class="notices-section-label">
+  <i class="fa-solid fa-exclamation-circle"></i> Important Notices
+</div>
+
+<!-- AI Interview Limitations -->
+<div class="notice-card notice-warning">
+  <div class="notice-card-header">
+    <div class="notice-icon">
+      <i class="fa-solid fa-robot"></i>
+    </div>
+    <h3>AI Interview — API Rate Limits & Availability</h3>
+  </div>
+  <div class="notice-card-body">
+    The AI Interview feature relies on the <strong>Groq AI API</strong> (free tier) for generating questions, evaluating answers, and producing comprehensive assessments. Please be aware of the following:
+    <ul>
+      <li><strong>Rate Limits:</strong> The free tier has limits on requests per minute and tokens per day. If you take many interviews in quick succession, you may temporarily hit the limit.</li>
+      <li><strong>Model Availability:</strong> The platform dynamically selects the best available AI model. Occasionally, Groq may deprecate or restrict models on the free tier — the system will automatically find an alternative.</li>
+      <li><strong>Fallback Mode:</strong> If the AI API is unreachable, the system falls back to database questions and basic scoring. You'll see a "40% static score" pattern when this happens.</li>
+      <li><strong>Best Practice:</strong> Wait 1–2 minutes between consecutive interviews to avoid rate limits.</li>
+    </ul>
+  </div>
+  <div class="notice-timestamp">
+    <i class="fa-regular fa-clock"></i> Last updated: August 2026
+  </div>
+</div>
+
+<!-- AI Evaluation Accuracy -->
+<div class="notice-card notice-info">
+  <div class="notice-card-header">
+    <div class="notice-icon">
+      <i class="fa-solid fa-brain"></i>
+    </div>
+    <h3>AI Evaluation Accuracy</h3>
+  </div>
+  <div class="notice-card-body">
+    AI-generated evaluations are <strong>approximations, not absolute truth</strong>. The AI models evaluate answers based on keyword relevance, structure, and technical accuracy, but they may:
+    <ul>
+      <li>Underrate unconventional but correct approaches</li>
+      <li>Miss domain-specific nuances in highly specialized fields</li>
+      <li>Assign slightly different scores for the same answer across sessions</li>
+    </ul>
+    Use the AI feedback as a <strong>learning guide</strong>, not as a definitive performance measurement.
+  </div>
+  <div class="notice-timestamp">
+    <i class="fa-regular fa-clock"></i> Last updated: August 2026
+  </div>
+</div>
+
+<hr class="notice-divider">
+
+<div class="notices-section-label">
+  <i class="fa-solid fa-cog"></i> Platform Information
+</div>
+
+<!-- Dataset Upload Limits -->
+<div class="notice-card notice-purple">
+  <div class="notice-card-header">
+    <div class="notice-icon">
+      <i class="fa-solid fa-upload"></i>
+    </div>
+    <h3>Dataset Upload Limits</h3>
+  </div>
+  <div class="notice-card-body">
+    <ul>
+      <li><strong>Local Development:</strong> Maximum file size is <code>100 MB</code> per upload. Supported formats: CSV, JSON, PDF.</li>
+      <li><strong>Vercel Deployment:</strong> Vercel serverless functions enforce a hard <code>4.5 MB</code> request body limit. Large files may fail to upload on the deployed version.</li>
+      <li><strong>CSV Format:</strong> Ensure your CSV has headers like <code>question</code>, <code>answer</code>, or <code>ideal</code> for proper auto-categorization.</li>
+      <li><strong>PDF Files:</strong> PDF parsing works best with clearly structured Q&A format. Complex layouts may cause extraction issues.</li>
+    </ul>
+  </div>
+  <div class="notice-timestamp">
+    <i class="fa-regular fa-clock"></i> Last updated: August 2026
+  </div>
+</div>
+
+<!-- Browser Compatibility -->
+<div class="notice-card notice-info">
+  <div class="notice-card-header">
+    <div class="notice-icon">
+      <i class="fa-solid fa-globe"></i>
+    </div>
+    <h3>Browser Compatibility</h3>
+  </div>
+  <div class="notice-card-body">
+    <ul>
+      <li><strong>Speech Recognition:</strong> Voice input (microphone) uses the Web Speech API and is supported on <strong>Google Chrome</strong> and <strong>Microsoft Edge</strong> only. Firefox and Safari do not currently support this feature.</li>
+      <li><strong>Text-to-Speech:</strong> AI question read-aloud works on all modern browsers.</li>
+      <li><strong>Recommended:</strong> Use the latest version of Google Chrome for the best experience.</li>
+    </ul>
+  </div>
+  <div class="notice-timestamp">
+    <i class="fa-regular fa-clock"></i> Last updated: August 2026
+  </div>
+</div>
+
+<!-- Data & Privacy -->
+<div class="notice-card notice-success">
+  <div class="notice-card-header">
+    <div class="notice-icon">
+      <i class="fa-solid fa-shield-halved"></i>
+    </div>
+    <h3>Data Privacy & Storage</h3>
+  </div>
+  <div class="notice-card-body">
+    <ul>
+      <li>Your interview answers, scores, and uploaded datasets are stored securely in <strong>MongoDB Atlas</strong> (cloud database).</li>
+      <li>Answers are sent to the Groq AI API for evaluation but are <strong>not stored</strong> by Groq — they are processed in real-time and discarded.</li>
+      <li>No personal data is shared with third parties beyond the AI evaluation process.</li>
+      <li>You can delete your account and all associated data through your Profile page.</li>
+    </ul>
+  </div>
+  <div class="notice-timestamp">
+    <i class="fa-regular fa-clock"></i> Last updated: August 2026
+  </div>
+</div>
+
+<hr class="notice-divider">
+
+<div class="notices-section-label">
+  <i class="fa-solid fa-info-circle"></i> General Information
+</div>
+
+<!-- Free Tier Notice -->
+<div class="notice-card notice-caution">
+  <div class="notice-card-header">
+    <div class="notice-icon">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <h3>Free Tier Services</h3>
+  </div>
+  <div class="notice-card-body">
+    CrackAI runs on <strong>free-tier cloud services</strong> to keep the platform accessible. This means:
+    <ul>
+      <li><strong>Groq AI:</strong> Free tier — limited requests per minute/day. Heavy usage may cause temporary service interruptions.</li>
+      <li><strong>MongoDB Atlas:</strong> Free cluster (512 MB storage) — sufficient for thousands of interview records, but has a storage cap.</li>
+      <li><strong>Vercel Hosting:</strong> Free tier — serverless functions have a 10-second execution timeout and 4.5 MB payload limit.</li>
+    </ul>
+    If you experience any issues, please wait a few minutes and try again. Most free-tier limits reset hourly or daily.
+  </div>
+  <div class="notice-timestamp">
+    <i class="fa-regular fa-clock"></i> Last updated: August 2026
+  </div>
+</div>
+
+<!-- Feedback Notice -->
+<div class="notice-card notice-success">
+  <div class="notice-card-header">
+    <div class="notice-icon">
+      <i class="fa-solid fa-message"></i>
+    </div>
+    <h3>Feedback & Bug Reports</h3>
+  </div>
+  <div class="notice-card-body">
+    Found a bug or have a suggestion? We'd love to hear from you!
+    <ul>
+      <li>Open an issue on <a href="https://github.com/rishicharadva16/CrackAI/issues" target="_blank" style="color: var(--primary-color); font-weight: 600;">GitHub Issues</a></li>
+      <li>Email the developer at <a href="mailto:bsoni3416@gmail.com" style="color: var(--primary-color); font-weight: 600;">bsoni3416@gmail.com</a></li>
+    </ul>
+  </div>
+  <div class="notice-timestamp">
+    <i class="fa-regular fa-clock"></i> Last updated: August 2026
+  </div>
+</div>
+
+{% endblock %}

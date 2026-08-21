@@ -45,6 +45,35 @@
       </button>
     </form>
     
+    {% if google_client_id %}
+    <div style="margin: 1.5rem 0; display: flex; align-items: center; justify-content: center; gap: 1rem;">
+      <div style="height: 1px; background: var(--bg-card-border); flex: 1;"></div>
+      <span style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">or</span>
+      <div style="height: 1px; background: var(--bg-card-border); flex: 1;"></div>
+    </div>
+    
+    <!-- Google Sign-In Button -->
+    <div id="g_id_onload"
+         data-client_id="{{ google_client_id }}"
+         data-login_uri="/auth/google"
+         data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin"
+         data-type="standard"
+         data-size="large"
+         data-theme="outline"
+         data-text="signup_with"
+         data-shape="rectangular"
+         data-logo_alignment="left">
+    </div>
+    
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+      .g_id_signin > div { margin: 0 auto; width: 100% !important; }
+      .g_id_signin iframe { width: 100% !important; border-radius: 8px; }
+    </style>
+    {% endif %}
+    
     <div class="auth-footer">
       <p>Already have an account? <a href="{{ url_for('login') }}">Sign In</a></p>
     </div>

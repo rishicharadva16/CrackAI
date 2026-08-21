@@ -44,6 +44,7 @@
           <th>Uploaded By</th>
           <th>Upload Date</th>
           <th>Questions Parsed</th>
+          <th style="text-align: right;">Action</th>
         </tr>
       </thead>
       <tbody>
@@ -53,6 +54,14 @@
           <td style="color: var(--text-muted);">{{ ds.uploaded_by or 'Global Admin' }}</td>
           <td>{{ ds.date }}</td>
           <td><span class="badge" style="background: var(--primary-light); color: var(--primary-color);">{{ ds.count }}</span></td>
+          <td style="text-align: right;">
+            <form action="/admin/datasets/delete" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this entire dataset and all its questions?');">
+              <input type="hidden" name="id" value="{{ ds.id }}">
+              <button type="submit" class="action-btn danger" title="Delete Dataset">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </form>
+          </td>
         </tr>
         {% endfor %}
       </tbody>

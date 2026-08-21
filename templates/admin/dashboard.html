@@ -36,10 +36,10 @@
   <div class="glass-card dashboard-stat-card" id="admin-stat-active">
     <div class="stat-info">
       <h3>Active Users Today</h3>
-      <p>42</p>
+      <p>{{ admin_stats.active_users_today | default(0) }}</p>
       <div class="admin-stat-trend up">
         <i data-lucide="trending-up"></i>
-        <span>8% from yesterday</span>
+        <span>Today</span>
       </div>
     </div>
     <div class="stat-card-icon" style="background: var(--success-light); color: var(--success-color);">
@@ -51,10 +51,10 @@
   <div class="glass-card dashboard-stat-card" id="admin-stat-interviews-today">
     <div class="stat-info">
       <h3>Interviews Today</h3>
-      <p>128</p>
-      <div class="admin-stat-trend down">
-        <i data-lucide="trending-down"></i>
-        <span>3% from yesterday</span>
+      <p>{{ admin_stats.interviews_today | default(0) }}</p>
+      <div class="admin-stat-trend up">
+        <i data-lucide="trending-up"></i>
+        <span>Today</span>
       </div>
     </div>
     <div class="stat-card-icon" style="background: var(--warning-light); color: var(--warning-color);">
@@ -294,11 +294,11 @@
     new Chart(activityCtx, {
       type: 'bar',
       data: {
-        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        labels: {{ admin_chart_labels | dump | safe }},
         datasets: [{
-          label: 'Interviews',
-          data: [65, 82, 110, 95, 125, 150, 130],
-          backgroundColor: 'rgba(16, 185, 129, 0.8)',
+          label: 'Interviews Conducted',
+          data: {{ admin_chart_data | dump | safe }},
+          backgroundColor: '#10B981',
           borderRadius: 4
         }]
       },

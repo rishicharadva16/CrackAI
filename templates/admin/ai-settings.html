@@ -3,12 +3,13 @@
 {% block title %}AI Settings - AI Mock Interview Platform{% endblock %}
 
 {% block dashboard_content %}
+<form action="/admin/ai-settings/save" method="POST" id="ai-settings-form">
 <div class="admin-page-header">
   <div>
     <h3><i data-lucide="brain-circuit"></i> AI Configuration</h3>
-    <p>Manage Gemini models, API keys, and tune evaluation prompts.</p>
+    <p>Manage AI models, API keys, and tune evaluation limits.</p>
   </div>
-  <button class="btn btn-primary" onclick="showToast()"><i data-lucide="save"></i> Save Configuration</button>
+  <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save Configuration</button>
 </div>
 
 <div class="admin-settings-grid">
@@ -20,28 +21,28 @@
     
     <div class="form-group">
       <label><i data-lucide="box"></i> Primary Evaluation Model</label>
-      <select class="form-control">
-        <option value="gemini-1.5-pro">Gemini 1.5 Pro (Recommended)</option>
-        <option value="gemini-1.5-flash">Gemini 1.5 Flash (Faster)</option>
-        <option value="gemini-pro">Gemini Pro (Legacy)</option>
+      <select class="form-control" name="groq_model">
+        <option value="llama-3.3-70b-versatile" {% if platform_settings.groq_model == 'llama-3.3-70b-versatile' %}selected{% endif %}>Llama 3.3 70B (Versatile)</option>
+        <option value="gemini-3.1-pro" {% if platform_settings.groq_model == 'gemini-3.1-pro' %}selected{% endif %}>Gemini 3.1 Pro (High)</option>
+        <option value="mixtral-8x7b-32768" {% if platform_settings.groq_model == 'mixtral-8x7b-32768' %}selected{% endif %}>Mixtral 8x7B</option>
       </select>
-      <div class="form-help-text">Pro provides the best grading accuracy; Flash is best for conversational latency.</div>
+      <div class="form-help-text">Select the core model to use for evaluations and questioning.</div>
     </div>
     
     <div class="form-group" style="margin-top: 2rem;">
       <label style="display: flex; justify-content: space-between;">
         <span><i data-lucide="thermometer"></i> Temperature</span>
-        <span class="range-value" id="temp-value">0.2</span>
+        <span class="range-value" id="temp-value">{{ platform_settings.temperature | default(0.7) }}</span>
       </label>
       <div class="range-slider-container">
-        <input type="range" min="0" max="2" step="0.1" value="0.2" id="temp-slider">
+        <input type="range" name="temperature" min="0" max="2" step="0.1" value="{{ platform_settings.temperature | default(0.7) }}" id="temp-slider">
       </div>
-      <div class="form-help-text">Lower values (0.1 - 0.3) enforce strict, deterministic grading. Higher values make the AI more creative but less reliable for scoring.</div>
+      <div class="form-help-text">Lower values enforce strict, deterministic grading. Higher values make the AI more creative.</div>
     </div>
     
     <div class="form-group" style="margin-top: 2rem;">
       <label><i data-lucide="hash"></i> Max Output Tokens</label>
-      <input type="number" class="form-control" value="2048">
+      <input type="number" name="max_tokens" class="form-control" value="{{ platform_settings.max_tokens | default(2048) }}">
       <div class="form-help-text">Maximum length of the evaluation feedback.</div>
     </div>
   </div>
@@ -74,6 +75,7 @@ You must return a strict JSON payload with the following schema:
     </div>
   </div>
 </div>
+</form>
 
 <div class="toast" id="success-toast">
   <i data-lucide="check-circle"></i>

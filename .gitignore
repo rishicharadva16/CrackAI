@@ -9,3 +9,6 @@ coverage/
 
 # Large datasets
 backend/datasets/*.json
+
+# Firebase / Secrets
+firebase-applet-config.json

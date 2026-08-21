@@ -115,3 +115,45 @@ const AnnouncementSchema = new Schema<IAnnouncement>({
   is_new: { type: Boolean, default: false }
 });
 export const AnnouncementModel = mongoose.model<IAnnouncement>('Announcement', AnnouncementSchema);
+
+export interface IFeedback extends Document {
+  id: string;
+  user_email: string;
+  type: string;
+  message: string;
+  date: string;
+  status: string; // 'Pending' or 'Resolved'
+}
+
+const FeedbackSchema = new Schema<IFeedback>({
+  id: { type: String, required: true, unique: true },
+  user_email: { type: String, required: true },
+  type: { type: String, required: true, default: 'General' },
+  message: { type: String, required: true },
+  date: { type: String, required: true },
+  status: { type: String, default: 'Pending' }
+});
+export const FeedbackModel = mongoose.model<IFeedback>('Feedback', FeedbackSchema);
+
+export interface IPlatformSettings extends Document {
+  id: string; // We'll just use 'global'
+  platform_name: string;
+  logo_base64?: string;
+  ai_provider: string; // 'groq' or 'gemini'
+  groq_model: string;
+  max_tokens: number;
+  temperature: number;
+  maintenance_mode: boolean;
+}
+
+const PlatformSettingsSchema = new Schema<IPlatformSettings>({
+  id: { type: String, required: true, unique: true, default: 'global' },
+  platform_name: { type: String, default: 'CrackAI' },
+  logo_base64: { type: String },
+  ai_provider: { type: String, default: 'groq' },
+  groq_model: { type: String, default: 'llama-3.3-70b-versatile' },
+  max_tokens: { type: Number, default: 2048 },
+  temperature: { type: Number, default: 0.7 },
+  maintenance_mode: { type: Boolean, default: false }
+});
+export const PlatformSettingsModel = mongoose.model<IPlatformSettings>('PlatformSettings', PlatformSettingsSchema);

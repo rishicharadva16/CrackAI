@@ -3,15 +3,16 @@
 {% block title %}Settings - AI Mock Interview Platform{% endblock %}
 
 {% block dashboard_content %}
-<div class="admin-page-header">
-  <div>
-    <h3><i data-lucide="settings"></i> Platform Settings</h3>
-    <p>Configure general platform behavior, branding, and default interview limits.</p>
+<form action="/admin/settings/save" method="POST" enctype="multipart/form-data" id="admin-settings-form">
+  <div class="admin-page-header">
+    <div>
+      <h3><i data-lucide="settings"></i> Platform Settings</h3>
+      <p>Configure general platform behavior, branding, and default interview limits.</p>
+    </div>
+    <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save Settings</button>
   </div>
-  <button class="btn btn-primary" onclick="showSettingsToast()"><i data-lucide="save"></i> Save Settings</button>
-</div>
 
-<div class="admin-settings-grid">
+  <div class="admin-settings-grid">
   <!-- General Configuration -->
   <div class="admin-form-card">
     <div class="admin-card-header" style="margin-bottom: 2rem; border-bottom: 1px solid var(--bg-card-border); padding-bottom: 1rem;">
@@ -20,16 +21,28 @@
     
     <div class="form-group">
       <label>Platform Name</label>
-      <input type="text" class="form-control" value="AI Mock Interview Platform">
+      <input type="text" name="platform_name" class="form-control" value="{{ platform_settings.platform_name | default('CrackAI') }}">
     </div>
     
     <div class="form-group" style="margin-top: 1.5rem;">
-      <label>Logo Upload</label>
-      <div class="file-upload-area">
+      <label>Logo Upload (Replaces existing logo)</label>
+      <div class="file-upload-area" onclick="document.getElementById('logo_file').click()" style="cursor: pointer;">
         <i data-lucide="image"></i>
-        <p>Drag & Drop your logo here, or <strong>browse</strong></p>
+        <p id="logo_file_text">Click here to select a new logo</p>
         <div class="upload-hint">Supports PNG, SVG, JPG up to 2MB. Dimensions: 200x50px</div>
+        <input type="file" id="logo_file" name="logo_file" accept="image/*" style="display: none;" onchange="document.getElementById('logo_file_text').innerHTML = 'Selected: <strong>' + this.files[0].name + '</strong>'">
       </div>
+      {% if platform_settings.logo_base64 %}
+      <div style="margin-top: 1rem; display: flex; align-items: flex-end; gap: 1rem;">
+        <div>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">Current Logo:</p>
+          <img src="{{ platform_settings.logo_base64 }}" alt="Current Logo" style="height: 40px; background: var(--bg-card); padding: 5px; border-radius: 4px; border: 1px solid var(--bg-card-border);">
+        </div>
+        <button type="button" class="btn btn-outline" style="color: #EF4444; border-color: rgba(239, 68, 68, 0.2);" onclick="if(confirm('Are you sure you want to remove the logo?')) { window.location.href='/admin/settings/remove-logo'; }">
+          <i data-lucide="trash-2"></i> Remove Logo
+        </button>
+      </div>
+      {% endif %}
     </div>
   </div>
   
@@ -76,12 +89,13 @@
         <span>Disable the platform for all non-admin users</span>
       </div>
       <label class="toggle-switch">
-        <input type="checkbox">
+        <input type="checkbox" name="maintenance_mode" value="true" {% if platform_settings.maintenance_mode %}checked{% endif %}>
         <span class="toggle-slider"></span>
       </label>
     </div>
   </div>
 </div>
+</form>
 
 <div class="toast" id="settings-toast">
   <i data-lucide="check-circle"></i>

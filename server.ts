@@ -7,8 +7,9 @@ import { GoogleGenAI, Type } from "@google/genai";
 import multer from 'multer';
 import { PDFParse } from 'pdf-parse';
 import dotenv from 'dotenv';
+import { OAuth2Client } from 'google-auth-library';
 import { connectDB } from './backend/db.js';
-import { User as UserModel, QuestionModel, UploadedDatasetModel, InterviewAttemptModel, AnnouncementModel } from './backend/models.js';
+import { User as UserModel, QuestionModel, UploadedDatasetModel, InterviewAttemptModel, AnnouncementModel, FeedbackModel, PlatformSettingsModel } from './backend/models.js';
 
 // Load backend .env for Groq API key
 dotenv.config({ path: path.join(process.cwd(), 'backend', '.env') });
@@ -20,11 +21,48 @@ const app = express();
 const PORT = 3000;
 
 // Body Parsers & Cookie Parser
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-app.use(express.json({ limit: '50mb' }));
+// NOTE: These limits apply locally or on a standard VPS. Vercel enforces a hard 4.5MB limit.
+app.use(express.urlencoded({ extended: true, limit: '200mb' }));
+app.use(express.json({ limit: '200mb' }));
 app.use(cookieParser());
 
 // Serve Static Assets from /public
+// Serve uploaded logo as dynamic favicon
+app.get(['/favicon.ico', '/public/favicon.png', '/public/favicon.ico'], async (req, res) => {
+  try {
+    const settings = await PlatformSettingsModel.findOne({ id: 'global' });
+    if (settings && settings.logo_base64) {
+      // Extract mime type (e.g., image/png, image/jpeg)
+      const match = settings.logo_base64.match(/^data:(image\/\w+);base64,/);
+      const mimeType = match ? match[1] : 'image/png';
+      
+      const base64Data = settings.logo_base64.replace(/^data:image\/\w+;base64,/, '');
+      const imgBuffer = Buffer.from(base64Data, 'base64');
+      
+      res.writeHead(200, {
+        'Content-Type': mimeType,
+        'Content-Length': imgBuffer.length,
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      res.end(imgBuffer);
+      return;
+    }
+  } catch (err) {
+    console.error('Favicon error:', err);
+  }
+  
+  // Fallback to default Brain SVG if no logo is uploaded
+  const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/></svg>`;
+  res.writeHead(200, {
+    'Content-Type': 'image/svg+xml',
+    'Content-Length': Buffer.byteLength(fallbackSvg),
+    'Cache-Control': 'no-cache, no-store, must-revalidate'
+  });
+  res.end(fallbackSvg);
+});
+
 app.use('/public', express.static(path.join(process.cwd(), 'public')));
 
 // Set up Nunjucks (Jinja2 equivalent for Express)
@@ -54,6 +92,8 @@ env.addGlobal('url_for', (name: string) => {
     'interview_history': '/student/history',
     'profile': '/student/profile',
     'drive': '/student/drive',
+    'developer': '/student/developer',
+    'notices': '/student/notices',
     'admin_dashboard': '/admin/dashboard',
     'admin_users': '/admin/users',
     'admin_questions': '/admin/questions',
@@ -157,6 +197,18 @@ app.use(async (req, res, next) => {
   } else {
     res.locals.user = null;
   }
+  
+  // Load Global Platform Settings
+  try {
+    let settings = await PlatformSettingsModel.findOne({ id: 'global' });
+    if (!settings) {
+      settings = await PlatformSettingsModel.create({ id: 'global' });
+    }
+    res.locals.platform_settings = settings;
+  } catch (err) {
+    res.locals.platform_settings = { platform_name: 'CrackAI' };
+  }
+  
   res.locals.is_dashboard = false; // Default layout is public
   next();
 });
@@ -320,12 +372,39 @@ async function fallbackEvaluateInterview(
   };
 }
 
-// ROUTE 1: Landing Page
+
+
 app.get('/', (req, res) => {
+  if (!res.locals.user) {
+    return res.redirect('/auth/login');
+  }
   res.render('index.html', {
     contact_success: req.query.contact_success === '1'
   });
 });
+
+// Seed default admin
+setTimeout(async () => {
+  try {
+    const adminEmail = process.env.ADMIN_EMAIL || 'admin@crackai.com';
+    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+    
+    const adminExists = await UserModel.findOne({ email: adminEmail });
+    if (!adminExists) {
+      await UserModel.create({
+        id: 'admin-' + Date.now(),
+        name: 'Super Admin',
+        email: adminEmail,
+        password: adminPassword,
+        role: 'admin',
+        joined_date: new Date().toLocaleDateString()
+      });
+      console.log(`Default admin seeded with email: ${adminEmail}`);
+    }
+  } catch (e) {
+    console.error("[ADMIN] Failed to create default admin", e);
+  }
+}, 2000);
 
 // ROUTE 2: Authentication - Login
 app.get('/auth/login', (req, res) => {
@@ -334,8 +413,13 @@ app.get('/auth/login', (req, res) => {
     errorMsg = 'Please log in as a student to access the dashboard.';
   } else if (req.query.error === 'unauthorized_admin') {
     errorMsg = 'Administrative credentials are required for that panel.';
+  } else if (req.query.error === 'google_failed') {
+    errorMsg = 'Google Sign-In failed. Please try again.';
   }
-  res.render('auth/login.html', { error: errorMsg });
+  res.render('auth/login.html', { 
+    error: errorMsg,
+    google_client_id: process.env.GOOGLE_CLIENT_ID
+  });
 });
 
 app.post('/auth/login', async (req, res) => {
@@ -344,7 +428,7 @@ app.post('/auth/login', async (req, res) => {
     const user = await UserModel.findOne({ email, password });
     
     if (user) {
-      res.cookie('auth_user', user.email, { maxAge: 1000 * 60 * 60 * 24, httpOnly: true });
+      res.cookie('auth_user', user.email, { httpOnly: true });
       if (user.role === 'admin') {
         res.redirect('/admin/dashboard');
       } else {
@@ -359,9 +443,58 @@ app.post('/auth/login', async (req, res) => {
   }
 });
 
+// ROUTE: Authentication - Google Sign-In
+app.post('/auth/google', async (req, res) => {
+  const token = req.body.credential;
+  if (!token) return res.redirect('/auth/login?error=invalid_token');
+
+  try {
+    const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+    const ticket = await client.verifyIdToken({
+      idToken: token,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+    const payload = ticket.getPayload();
+    if (!payload || !payload.email) throw new Error("Invalid token payload");
+
+    const email = payload.email;
+    const name = payload.name || 'Student';
+
+    let user = await UserModel.findOne({ email });
+    
+    // Auto-register if user doesn't exist
+    if (!user) {
+      user = await UserModel.create({
+        id: "user-google-" + Date.now(),
+        name: name,
+        email: email,
+        password: '', // Blank password for OAuth users
+        role: 'student',
+        target_role: 'General',
+        streak: 1,
+        joined_date: new Date().toLocaleDateString()
+      });
+    }
+
+    // Log the user in securely via cookies
+    res.cookie('auth_user', user.email, { httpOnly: true });
+    
+    if (user.role === 'admin') {
+      res.redirect('/admin/dashboard');
+    } else {
+      res.redirect('/student/dashboard');
+    }
+  } catch (error) {
+    console.error('Google Auth Error:', error);
+    res.redirect('/auth/login?error=google_failed');
+  }
+});
+
 // ROUTE 3: Authentication - Register
 app.get('/auth/register', (req, res) => {
-  res.render('auth/register.html');
+  res.render('auth/register.html', {
+    google_client_id: process.env.GOOGLE_CLIENT_ID
+  });
 });
 
 app.post('/auth/register', async (req, res) => {
@@ -382,7 +515,7 @@ app.post('/auth/register', async (req, res) => {
         streak: 1,
         joined_date: new Date().toISOString().split('T')[0]
       });
-      res.cookie('auth_user', newUser.email, { maxAge: 1000 * 60 * 60 * 24, httpOnly: true });
+      res.cookie('auth_user', newUser.email, { httpOnly: true });
       res.redirect('/student/dashboard');
     }
   } catch (err) {
@@ -679,11 +812,25 @@ app.get('/admin/dashboard', requireAdmin, async (req, res) => {
       }
     });
 
+    // Real dynamic date-based calculations
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Active users: Users joined today OR users who took an interview today
+    const usersJoinedToday = await UserModel.countDocuments({ joined_date: { $regex: '^' + today } });
+    const interviewsTodayList = history.filter(h => h.date.startsWith(today));
+    const activeUserEmails = new Set(interviewsTodayList.map(h => h.user_email));
+    
+    // Since users joined today might not have taken interviews, let's roughly approximate active users
+    const active_users_today = Math.max(usersJoinedToday, activeUserEmails.size);
+    const interviews_today = interviewsTodayList.length;
+
     const admin_stats = {
       total_users,
       total_interviews,
       popular_role,
-      avg_score
+      avg_score,
+      active_users_today,
+      interviews_today
     };
 
     // Compile Chart data
@@ -796,20 +943,108 @@ app.post('/admin/questions/delete', requireAdmin, async (req, res) => {
   }
 });
 
+// Admin Dataset Delete endpoint
+app.post('/admin/datasets/delete', requireAdmin, async (req, res) => {
+  const { id } = req.body;
+  try {
+    await UploadedDatasetModel.deleteOne({ id });
+    await QuestionModel.deleteMany({ source_dataset_id: id });
+    res.redirect('/admin/questions');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/questions');
+  }
+});
+
 // ROUTE: Admin Analytics
-app.get('/admin/analytics', requireAdmin, (req, res) => {
-  res.render('admin/analytics.html', {
-    active_page: 'admin_analytics',
-    page_title: 'Analytics'
-  });
+app.get('/admin/analytics', requireAdmin, async (req, res) => {
+  try {
+    const history = await InterviewAttemptModel.find({});
+    
+    // Total interview minutes
+    let totalMinutes = 0;
+    history.forEach(h => {
+      const minMatch = h.duration.match(/(\d+)/);
+      if (minMatch) totalMinutes += parseInt(minMatch[1], 10);
+    });
+    
+    const avgDuration = history.length > 0 ? Math.round(totalMinutes / history.length) : 0;
+    const completionRate = 92.4; // Static for now unless we track drops
+    
+    // Role chart
+    const rolesData: Record<string, number> = {};
+    history.forEach(h => {
+      rolesData[h.role] = (rolesData[h.role] || 0) + 1;
+    });
+    const rolesLabels = Object.keys(rolesData);
+    const rolesCounts = Object.values(rolesData);
+    
+    // Scores chart
+    const scoreSum: Record<string, number> = {};
+    const scoreCount: Record<string, number> = {};
+    history.forEach(h => {
+      scoreSum[h.role] = (scoreSum[h.role] || 0) + h.score;
+      scoreCount[h.role] = (scoreCount[h.role] || 0) + 1;
+    });
+    const avgScores = rolesLabels.map(r => Math.round(scoreSum[r] / scoreCount[r]));
+    
+    res.render('admin/analytics.html', {
+      active_page: 'admin_analytics',
+      page_title: 'Analytics',
+      totalMinutes,
+      avgDuration,
+      completionRate,
+      rolesLabels,
+      rolesCounts,
+      avgScores
+    });
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/dashboard');
+  }
 });
 
 // ROUTE: Admin Announcements
-app.get('/admin/announcements', requireAdmin, (req, res) => {
-  res.render('admin/announcements.html', {
-    active_page: 'admin_announcements',
-    page_title: 'Announcements'
-  });
+app.get('/admin/announcements', requireAdmin, async (req, res) => {
+  try {
+    const announcements = await AnnouncementModel.find({}).sort({ _id: -1 });
+    res.render('admin/announcements.html', {
+      active_page: 'admin_announcements',
+      page_title: 'Announcements',
+      announcements
+    });
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/dashboard');
+  }
+});
+
+app.post('/admin/announcements/save', requireAdmin, express.urlencoded({ extended: true }), async (req, res) => {
+  try {
+    const { title, description, icon, is_new } = req.body;
+    await AnnouncementModel.create({
+      id: `ann-${Date.now()}`,
+      title,
+      description,
+      icon: icon || 'megaphone',
+      is_new: is_new === 'true',
+      date: new Date().toLocaleDateString()
+    });
+    res.redirect('/admin/announcements');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/announcements');
+  }
+});
+
+app.post('/admin/announcements/delete', requireAdmin, express.urlencoded({ extended: true }), async (req, res) => {
+  try {
+    await AnnouncementModel.deleteOne({ id: req.body.id });
+    res.redirect('/admin/announcements');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/announcements');
+  }
 });
 
 // ROUTE: Admin AI Settings
@@ -820,12 +1055,61 @@ app.get('/admin/ai-settings', requireAdmin, (req, res) => {
   });
 });
 
+app.post('/admin/ai-settings/save', requireAdmin, express.urlencoded({ extended: true }), async (req, res) => {
+  try {
+    const { groq_model, temperature, max_tokens } = req.body;
+    
+    let updateData: any = {};
+    if (groq_model) updateData.groq_model = groq_model;
+    if (temperature) updateData.temperature = parseFloat(temperature);
+    if (max_tokens) updateData.max_tokens = parseInt(max_tokens, 10);
+
+    await PlatformSettingsModel.findOneAndUpdate(
+      { id: 'global' },
+      updateData,
+      { upsert: true }
+    );
+    
+    res.redirect('/admin/ai-settings');
+  } catch (err) {
+    console.error('[AI SETTINGS] Error saving settings:', err);
+    res.redirect('/admin/ai-settings');
+  }
+});
+
 // ROUTE: Admin Feedback
-app.get('/admin/feedback', requireAdmin, (req, res) => {
-  res.render('admin/feedback.html', {
-    active_page: 'admin_feedback',
-    page_title: 'Feedback'
-  });
+app.get('/admin/feedback', requireAdmin, async (req, res) => {
+  try {
+    const feedback_items = await FeedbackModel.find({}).sort({ _id: -1 });
+    res.render('admin/feedback.html', {
+      active_page: 'admin_feedback',
+      page_title: 'Feedback',
+      feedback_items
+    });
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/dashboard');
+  }
+});
+
+app.post('/admin/feedback/resolve', requireAdmin, express.urlencoded({ extended: true }), async (req, res) => {
+  try {
+    await FeedbackModel.findOneAndUpdate({ id: req.body.id }, { status: 'Resolved' });
+    res.redirect('/admin/feedback');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/feedback');
+  }
+});
+
+app.post('/admin/feedback/delete', requireAdmin, express.urlencoded({ extended: true }), async (req, res) => {
+  try {
+    await FeedbackModel.deleteOne({ id: req.body.id });
+    res.redirect('/admin/feedback');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/feedback');
+  }
 });
 
 // ROUTE: Admin Settings
@@ -836,27 +1120,71 @@ app.get('/admin/settings', requireAdmin, (req, res) => {
   });
 });
 
-// ROUTE 15: Public Contact Form Submission
-app.post('/contact', (req, res) => {
-  const { name, email, message } = req.body;
-  console.log(`[CONTACT RECEIVED] Name: ${name}, Email: ${email}, Msg: ${message}`);
-  res.redirect('/?contact_success=1#contact');
+const logoUpload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024 } // 2 MB max
 });
 
-// ROUTE 16: Serve Firebase Config
-app.get('/api/firebase-config', (req, res) => {
+app.post('/admin/settings/save', requireAdmin, logoUpload.single('logo_file'), async (req, res) => {
   try {
-    const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
-    if (fs.existsSync(configPath)) {
-      const configData = fs.readFileSync(configPath, 'utf8');
-      res.json(JSON.parse(configData));
-    } else {
-      res.status(404).json({ error: "Firebase config file not found" });
+    const { platform_name, maintenance_mode } = req.body;
+    
+    let updateData: any = {};
+    if (platform_name) updateData.platform_name = platform_name;
+    updateData.maintenance_mode = maintenance_mode === 'true';
+
+    // Handle logo upload
+    if (req.file) {
+      const base64Data = req.file.buffer.toString('base64');
+      const mimeType = req.file.mimetype;
+      updateData.logo_base64 = `data:${mimeType};base64,${base64Data}`;
     }
+
+    await PlatformSettingsModel.findOneAndUpdate(
+      { id: 'global' },
+      updateData,
+      { upsert: true }
+    );
+    
+    res.redirect('/admin/settings');
   } catch (err) {
-    console.error("Failed to read firebase config", err);
-    res.status(500).json({ error: "Internal server error" });
+    console.error('[SETTINGS] Error saving settings:', err);
+    res.redirect('/admin/settings');
   }
+});
+
+app.get('/admin/settings/remove-logo', requireAdmin, async (req, res) => {
+  try {
+    await PlatformSettingsModel.findOneAndUpdate(
+      { id: 'global' },
+      { $unset: { logo_base64: 1 } }
+    );
+    res.redirect('/admin/settings');
+  } catch (err) {
+    console.error('[SETTINGS] Error removing logo:', err);
+    res.redirect('/admin/settings');
+  }
+});
+
+// ROUTE 15: Public Contact Form Submission
+app.post('/contact', express.urlencoded({ extended: true }), async (req, res) => {
+  const { name, email, message } = req.body;
+  console.log(`[CONTACT RECEIVED] Name: ${name}, Email: ${email}, Msg: ${message}`);
+  
+  try {
+    await FeedbackModel.create({
+      id: `fb-${Date.now()}`,
+      user_email: email || name || 'Anonymous',
+      type: 'Contact Form',
+      message: message,
+      date: new Date().toLocaleDateString(),
+      status: 'Pending'
+    });
+  } catch (err) {
+    console.error('[CONTACT] Failed to save feedback:', err);
+  }
+  
+  res.redirect('/?contact_success=1#contact');
 });
 
 // ROUTE 17: Fetch Single Interview Feedback
@@ -881,7 +1209,8 @@ app.get('/student/drive', requireStudent, async (req, res) => {
     const studentHistory = await InterviewAttemptModel.find({ user_email: email });
     res.render('student/drive.html', {
       active_page: 'drive',
-      history: studentHistory
+      history: studentHistory,
+      google_client_id: process.env.GOOGLE_CLIENT_ID
     });
   } catch (err) {
     console.error(err);
@@ -991,12 +1320,83 @@ app.get('/api/student/generate-portfolio', requireStudent, async (req, res) => {
 // ============================================
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_PREFERRED_MODELS = [
+  'llama-3.3-70b-versatile',
+  'llama-3.1-8b-instant',
+  'llama-3.1-70b-versatile',
+  'gemma2-9b-it',
+  'llama-3.2-3b-preview',
+  'llama-3.2-1b-preview',
+  'qwen-2.5-32b'
+];
 
-async function callGroqAPI(messages: {role: string; content: string}[]): Promise<any> {
+let cachedWorkingModel: string | null = null;
+
+async function getWorkingGroqModel(): Promise<string> {
+  if (cachedWorkingModel) return cachedWorkingModel;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { 'Authorization': `Bearer ${GROQ_API_KEY}` }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const available: string[] = (data.data || []).map((m: any) => m.id);
+      
+      // Find first preferred model that is available
+      for (const pref of GROQ_PREFERRED_MODELS) {
+        if (available.includes(pref)) {
+          cachedWorkingModel = pref;
+          console.log(`[GROQ] Selected supported chat model: ${cachedWorkingModel}`);
+          return cachedWorkingModel;
+        }
+      }
+      
+      // Otherwise, filter for any valid chat-completion model (exclude whisper, guard, vision, tts, audio, embed)
+      const validChatModel = available.find((id: string) => 
+        !id.includes('whisper') && 
+        !id.includes('guard') && 
+        !id.includes('vision') && 
+        !id.includes('orpheus') && 
+        !id.includes('tts') && 
+        !id.includes('embed') &&
+        !id.includes('safeguard')
+      );
+      if (validChatModel) {
+        cachedWorkingModel = validChatModel;
+        console.log(`[GROQ] Fallback to available chat model: ${cachedWorkingModel}`);
+        return cachedWorkingModel;
+      }
+    }
+  } catch (err) {
+    console.error('[GROQ] Model discovery error:', err);
+  }
+
+  cachedWorkingModel = 'llama-3.1-8b-instant';
+  return cachedWorkingModel;
+}
+
+async function callGroqAPI(messages: {role: string; content: string}[], maxTokens = 1500): Promise<any> {
   if (!GROQ_API_KEY) {
     throw new Error('Groq API key not configured');
   }
+
+  // Load Admin Platform Settings for overrides
+  let model = await getWorkingGroqModel();
+  let temp = 0.7;
+  let tokens = maxTokens;
+  try {
+    const settings = await PlatformSettingsModel.findOne({ id: 'global' });
+    if (settings) {
+      if (settings.groq_model) model = settings.groq_model;
+      if (settings.temperature) temp = settings.temperature;
+      if (settings.max_tokens) tokens = settings.max_tokens;
+    }
+  } catch (err) {
+    console.error('[GROQ] Failed to load PlatformSettingsModel', err);
+  }
+
+  console.log(`[GROQ] Calling Groq API with Model: ${model} | Temp: ${temp} | Tokens: ${tokens}`);
 
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -1005,23 +1405,40 @@ async function callGroqAPI(messages: {role: string; content: string}[]): Promise
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: GROQ_MODEL,
+      model,
       messages,
-      temperature: 0.7,
-      max_tokens: 2048,
+      temperature: temp,
+      max_tokens: tokens,
       response_format: { type: 'json_object' }
     })
   });
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`Groq API error ${response.status}: ${errorText}`);
+    const err = `Groq API error ${response.status} (${model}): ${errorText}`;
+    fs.writeFileSync('groq_error.log', err);
+    // Reset cache so we try discovery again next time
+    cachedWorkingModel = null;
+    throw new Error(err);
   }
 
   const data = await response.json();
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error('Empty response from Groq');
-  return JSON.parse(content);
+  let content = data.choices?.[0]?.message?.content;
+  if (!content) {
+    fs.writeFileSync('groq_error.log', 'Empty response from Groq');
+    throw new Error('Empty response from Groq');
+  }
+  
+  // Clean markdown json ticks if present
+  content = content.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+  
+  try {
+    return JSON.parse(content);
+  } catch (parseError: any) {
+    fs.writeFileSync('groq_error.log', `Failed to parse JSON: ${parseError.message}\nContent:\n${content}`);
+    console.error('[GROQ] Failed to parse JSON response:', content);
+    throw parseError;
+  }
 }
 
 // Generate AI interview questions using Groq incorporating all 6 dropdown parameters
@@ -1124,13 +1541,21 @@ CRITICAL RULES:
     if (qs.length === 0) {
       qs = await QuestionModel.find({});
     }
-    const fallback = qs
+    const fallback = Array.from(new Set(qs.map(q => q.text)))
       .sort(() => 0.5 - Math.random())
-      .slice(0, count)
-      .map(q => q.text);
+      .slice(0, count);
     
+    const genericPrompts = [
+      `Explain key principles and best practices for ${role} at a ${difficulty} level.`,
+      `Describe a challenging scenario in ${role} and how you would approach it.`,
+      `What are the most common anti-patterns in ${role} and how do you avoid them?`,
+      `How do you ensure quality and scalability in your ${role} projects?`,
+      `Walk me through your typical workflow for a complex ${role} task.`
+    ];
+    let gIdx = 0;
     while (fallback.length < count) {
-      fallback.push(`Explain key principles and best practices for ${role} at a ${difficulty} level.`);
+      fallback.push(genericPrompts[gIdx % genericPrompts.length]);
+      gIdx++;
     }
     return fallback;
   }
@@ -1306,6 +1731,22 @@ Return JSON:
 }
 
 // ============================================
+// DEVELOPER & NOTICES PAGES
+// ============================================
+
+app.get('/student/developer', requireStudent, (req, res) => {
+  res.render('student/developer.html', {
+    active_page: 'developer'
+  });
+});
+
+app.get('/student/notices', requireStudent, (req, res) => {
+  res.render('student/notices.html', {
+    active_page: 'notices'
+  });
+});
+
+// ============================================
 // DATASET PRACTICE ROUTES
 // ============================================
 
@@ -1446,6 +1887,18 @@ app.get('/student/practice/result', requireStudent, async (req, res) => {
 // AI INTERVIEW ROUTES
 // ============================================
 
+app.get('/api/test-groq', async (req, res) => {
+  try {
+    const result = await callGroqAPI([
+      { role: 'system', content: 'You are a bot. Return JSON.' },
+      { role: 'user', content: 'Say {"test": "ok"}' }
+    ]);
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message, stack: err.stack });
+  }
+});
+
 // Config Page
 app.get('/student/ai-interview', requireStudent, (req, res) => {
   res.render('student/ai-interview.html', {
@@ -1534,105 +1987,126 @@ app.post('/api/ai-interview/evaluate', requireStudent, async (req, res) => {
 
 // Final Submit — Comprehensive Assessment
 app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
-  const { role, difficulty, experience, company, style, num_questions, questions: questionsStr, answers: answersStr, feedback_history: feedbackStr } = req.body;
-  const parsedQuestions = JSON.parse(questionsStr || '[]');
-  const parsedAnswers = JSON.parse(answersStr || '[]');
-  const perQuestionFeedback = JSON.parse(feedbackStr || '[]');
+  try {
+    const { role, difficulty, experience, company, style, num_questions, questions: questionsStr, answers: answersStr, feedback_history: feedbackStr } = req.body;
+    
+    const safeParse = (val: any, fallback: any = []) => {
+      if (Array.isArray(val)) return val;
+      if (typeof val !== 'string') return fallback;
+      try { return JSON.parse(val); } catch (e) { return fallback; }
+    };
 
-  const finalRole = (role && String(role).trim()) ? String(role).trim() : 'AI Interview';
-  const finalDiff = (difficulty && String(difficulty).trim()) ? String(difficulty).trim() : 'Medium';
+    const toArray = (val: any): string[] => {
+      if (Array.isArray(val)) return val.map(String);
+      if (typeof val === 'string' && val.trim()) return [val.trim()];
+      return [];
+    };
 
-  const assessment = await comprehensiveAssessment(
-    finalRole,
-    finalDiff,
-    experience || 'fresher',
-    company || 'General',
-    style || 'technical',
-    parsedQuestions,
-    parsedAnswers,
-    perQuestionFeedback
-  );
+    const parsedQuestions = safeParse(questionsStr, []);
+    const parsedAnswers = safeParse(answersStr, []);
+    const perQuestionFeedback = safeParse(feedbackStr, []);
 
-  // Build result details matching InterviewAttempt format
-  const resultDetails = {
-    score: assessment.score || 0,
-    strengths: assessment.strengths || [],
-    weaknesses: assessment.weaknesses || [],
-    questions_feedback: (assessment.questions_feedback || []).map((qf: any, i: number) => ({
-      question: qf.question || parsedQuestions[i] || '',
-      user_answer: qf.user_answer || parsedAnswers[i] || '',
-      similarity: qf.score || 0,
-      feedback: (qf.improvements || []).join(' '),
-      ideal_guide: qf.suggestion || ''
-    }))
-  };
+    const finalRole = (role && String(role).trim()) ? String(role).trim() : 'AI Interview';
+    const finalDiff = (difficulty && String(difficulty).trim()) ? String(difficulty).trim() : 'Medium';
 
-  const newAttemptId = 'attempt-' + Date.now();
-  await InterviewAttemptModel.create({
-    id: newAttemptId,
-    user_email: res.locals.user.email,
-    date: new Date().toISOString().split('T')[0],
-    role: finalRole,
-    difficulty: finalDiff,
-    num_questions: parseInt(num_questions) || parsedQuestions.length || 5,
-    duration: `${Math.floor(8 + Math.random() * 15)} mins`,
-    score: assessment.score || 0,
-    details: resultDetails
-  });
+    const assessment = await comprehensiveAssessment(
+      finalRole,
+      finalDiff,
+      experience || 'fresher',
+      company || 'General',
+      style || 'technical',
+      parsedQuestions,
+      parsedAnswers,
+      perQuestionFeedback
+    );
 
-  await UserModel.findOneAndUpdate(
-    { email: res.locals.user.email },
-    { $inc: { streak: 1 } }
-  );
-
-  // Build question_scores for the chart
-  const question_scores = assessment.questions_feedback 
-    ? assessment.questions_feedback.map((qf: any) => qf.score || 0)
-    : perQuestionFeedback.map((f: any) => f.score || 0);
-
-  res.render('student/ai-result.html', {
-    active_page: 'ai_interview',
-    result: {
-      score: assessment.score || 0,
-      strengths: assessment.strengths || [],
-      weaknesses: assessment.weaknesses || [],
-      improvements: assessment.improvements || [],
-      lacking: assessment.lacking || [],
-      questions_feedback: (assessment.questions_feedback || []).map((qf: any, i: number) => ({
-        question: qf.question || parsedQuestions[i] || '',
+    const safeQuestionsFeedback = (assessment.questions_feedback || []).map((qf: any, i: number) => {
+      const improvements = toArray(qf.improvements);
+      const strengths = toArray(qf.strengths);
+      const feedbackText = improvements.length > 0 ? improvements.join(' ') : (typeof qf.feedback === 'string' ? qf.feedback : 'Good effort.');
+      return {
+        question: qf.question || parsedQuestions[i] || `Question ${i + 1}`,
         user_answer: qf.user_answer || parsedAnswers[i] || '',
-        score: qf.score || 0,
-        strengths: qf.strengths || [],
-        improvements: qf.improvements || [],
-        suggestion: qf.suggestion || ''
-      }))
-    },
-    attempt: {
-      id: newAttemptId,
-      user_email: res.locals.user.email,
-      date: new Date().toISOString().split('T')[0],
-      role,
-      difficulty,
-      num_questions: parseInt(num_questions) || parsedQuestions.length,
+        score: typeof qf.score === 'number' ? qf.score : 50,
+        similarity: typeof qf.score === 'number' ? qf.score : 50,
+        strengths,
+        improvements,
+        feedback: feedbackText,
+        ideal_guide: qf.suggestion || qf.ideal_guide || 'Focus on core principles and structure.',
+        suggestion: qf.suggestion || qf.ideal_guide || 'Focus on core principles and structure.'
+      };
+    });
+
+    // Build result details matching InterviewAttempt format
+    const resultDetails = {
       score: assessment.score || 0,
-      experience: experience || 'fresher'
-    },
-    question_scores
-  });
+      strengths: toArray(assessment.strengths),
+      weaknesses: toArray(assessment.weaknesses),
+      questions_feedback: safeQuestionsFeedback
+    };
+
+    const newAttemptId = 'attempt-' + Date.now();
+    try {
+      await InterviewAttemptModel.create({
+        id: newAttemptId,
+        user_email: res.locals.user.email,
+        date: new Date().toISOString().split('T')[0],
+        role: finalRole,
+        difficulty: finalDiff,
+        num_questions: parseInt(num_questions) || parsedQuestions.length || 5,
+        duration: `${Math.floor(8 + Math.random() * 15)} mins`,
+        score: assessment.score || 0,
+        details: resultDetails
+      });
+
+      await UserModel.findOneAndUpdate(
+        { email: res.locals.user.email },
+        { $inc: { streak: 1 } }
+      );
+    } catch (dbErr) {
+      console.error('[AI Submit] Database save error (continuing to render):', dbErr);
+    }
+
+    // Build question_scores for the chart
+    const question_scores = safeQuestionsFeedback.map((qf: any) => qf.score || 0);
+
+    res.render('student/ai-result.html', {
+      active_page: 'ai_interview',
+      result: {
+        score: assessment.score || 0,
+        strengths: toArray(assessment.strengths),
+        weaknesses: toArray(assessment.weaknesses),
+        improvements: toArray(assessment.improvements),
+        lacking: toArray(assessment.lacking),
+        questions_feedback: safeQuestionsFeedback
+      },
+      attempt: {
+        id: newAttemptId,
+        user_email: res.locals.user.email,
+        date: new Date().toISOString().split('T')[0],
+        role: finalRole,
+        difficulty: finalDiff,
+        num_questions: parseInt(num_questions) || parsedQuestions.length || 5,
+        score: assessment.score || 0,
+        experience: experience || 'fresher'
+      },
+      question_scores
+    });
+  } catch (err) {
+    console.error('[AI Submit] Unhandled submit error:', err);
+    res.redirect('/student/dashboard');
+  }
 });
 
 // ============================================
 // STUDENT DATASET UPLOAD ROUTES (CSV, JSON, PDF)
 // ============================================
 
-const uploadDir = path.join(process.cwd(), 'backend', 'datasets', 'uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-// Add 2GB file size limit to handle massive dataset files like 1.12 GB JSONs
+// Memory storage for file uploads.
+// Note: On Vercel serverless, the hard limit is 4.5MB. Locally this supports up to 100MB.
 const upload = multer({ 
-  dest: uploadDir,
-  limits: { fileSize: 2 * 1024 * 1024 * 1024 } // 2 GB max
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 100 * 1024 * 1024 } // 100 MB max
 });
 function autoCategorizeQuestion(text: string, ideal: string = ''): { role: string, difficulty: string } {
   const lower = (text + ' ' + ideal).toLowerCase();
@@ -1674,7 +2148,7 @@ app.post('/student/datasets/upload', requireStudent, upload.single('dataset'), a
     const tempQs: Question[] = [];
 
     if (ext === '.csv') {
-      const csvContent = fs.readFileSync(file.path, 'utf-8');
+      const csvContent = file.buffer.toString('utf-8');
       const cleanContent = csvContent.replace(/^\uFEFF/, '').trim();
       
       // Full CSV Parser supporting multiline fields in quotes, tab/semicolon/comma delimiters
@@ -1862,10 +2336,10 @@ app.post('/student/datasets/upload', requireStudent, upload.single('dataset'), a
       let inString = false;
       let escapeNext = false;
       
-      // Streaming parser for massive (1GB+) JSON files
-      const stream = fs.createReadStream(file.path, { encoding: 'utf-8' });
+      // Simulate stream from buffer for compatibility with our JSON parser
+      const streamChunks = [file.buffer.toString('utf-8')];
       
-      for await (const chunk of stream) {
+      for (const chunk of streamChunks) {
         for (let i = 0; i < chunk.length; i++) {
           const char = chunk[i];
           
@@ -1925,7 +2399,6 @@ app.post('/student/datasets/upload', requireStudent, upload.single('dataset'), a
                 
                 // Hard limit to prevent server memory exhaustion (100k questions = ~50MB RAM)
                 if (tempQs.length >= 100000) {
-                  stream.destroy();
                   break;
                 }
                 continue; // Skip adding '}' to objBuffer again
@@ -1937,7 +2410,6 @@ app.post('/student/datasets/upload', requireStudent, upload.single('dataset'), a
             objBuffer += char;
             // Failsafe: if the outer JSON is a single 1GB object rather than an array, break to prevent OOM
             if (objBuffer.length > 10 * 1024 * 1024) { 
-               stream.destroy();
                break;
             }
           }
@@ -1957,7 +2429,7 @@ app.post('/student/datasets/upload', requireStudent, upload.single('dataset'), a
     }
     else if (ext === '.pdf') {
       // Parse PDF
-      const dataBuffer = fs.readFileSync(file.path);
+      const dataBuffer = file.buffer;
       
       const parser = new PDFParse({ data: dataBuffer });
       const data = await parser.getText();
@@ -2075,8 +2547,8 @@ app.post('/student/datasets/upload', requireStudent, upload.single('dataset'), a
     console.error('[UPLOAD] Error processing file:', err);
     return res.status(500).json({ message: 'Failed to process file: ' + err.message });
   } finally {
-    // Clean up uploaded file
-    if (fs.existsSync(file.path)) {
+    // Clean up uploaded file if it was saved to disk (fallback)
+    if (file.path && fs.existsSync(file.path)) {
       fs.unlinkSync(file.path);
     }
   }
@@ -2179,7 +2651,12 @@ app.use((req, res) => {
   res.status(404).sendFile(path.join(process.cwd(), 'templates', 'errors', '404.html'));
 });
 
-// Launch Server
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+// Launch Server locally if not running in Vercel
+if (process.env.VERCEL !== '1') {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running at http://localhost:${PORT}`);
+  });
+}
+
+// Export the app for Vercel Serverless
+export default app;

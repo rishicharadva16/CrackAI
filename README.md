@@ -78,16 +78,10 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 └───────────────────────────┬──────────────────────────────────────┘
                             │ HTTP
 ┌───────────────────────────▼──────────────────────────────────────┐
-│                   Main Server (Express + TypeScript)              │
+│                   Main Server (Express + TypeScript)             │
 │          server.ts — Auth, Routes, Session, Templating           │
-│                   Google Gemini AI (Grading)                     │
+│         Google Gemini AI (Grading) + Groq AI (Real-time)         │
 │                 Mongoose ODM → MongoDB Atlas                     │
-└───────────────────────────┬──────────────────────────────────────┘
-                            │ REST API (port 5000)
-┌───────────────────────────▼──────────────────────────────────────┐
-│               AI Microservice (Flask + Python)                   │
-│       Groq LLaMA 3 8B — Real-time Feedback & Question Gen       │
-│                 PyMongo → MongoDB Atlas                          │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -107,13 +101,7 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 | **Build Tool** | Vite, esbuild |
 | **React** | React 19, ReactDOM (for interactive components) |
 
-### AI Microservice
 
-| Layer | Technologies |
-|:------|:-------------|
-| **Runtime** | Python 3.9+ |
-| **Framework** | Flask, Flask-CORS |
-| **AI Provider** | Groq API (LLaMA 3 8B — `llama3-8b-8192`) |
 
 ### AI & Data
 
@@ -122,7 +110,7 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 | **Primary AI** | Google Gemini API (`gemini-3.5-flash`) — Interview grading & structured evaluation |
 | **Secondary AI** | Groq API (LLaMA 3 8B) — Real-time answer feedback, question generation, hints, follow-ups |
 | **Database** | MongoDB Atlas (cloud) / MongoDB Community (local) |
-| **ODM** | Mongoose (main server), PyMongo (AI microservice) |
+| **ODM** | Mongoose (main server) |
 
 ### Developer Tools
 
@@ -355,7 +343,7 @@ npx tsx backend/seed.ts
 > | Student | `student@example.com` | `student` |
 > | Admin | `admin@example.com` | `admin` |
 
-### Running the Application
+### Running the Application (Locally)
 
 **Start the main server** (Express + TypeScript):
 

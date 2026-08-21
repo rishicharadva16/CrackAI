@@ -40,18 +40,39 @@
       </button>
     </form>
     
+    {% if google_client_id %}
+    <div style="margin: 1.5rem 0; display: flex; align-items: center; justify-content: center; gap: 1rem;">
+      <div style="height: 1px; background: var(--bg-card-border); flex: 1;"></div>
+      <span style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">or</span>
+      <div style="height: 1px; background: var(--bg-card-border); flex: 1;"></div>
+    </div>
+    
+    <!-- Google Sign-In Button -->
+    <div id="g_id_onload"
+         data-client_id="{{ google_client_id }}"
+         data-login_uri="/auth/google"
+         data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin"
+         data-type="standard"
+         data-size="large"
+         data-theme="outline"
+         data-text="sign_in_with"
+         data-shape="rectangular"
+         data-logo_alignment="left">
+    </div>
+    
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+      .g_id_signin > div { margin: 0 auto; width: 100% !important; }
+      .g_id_signin iframe { width: 100% !important; border-radius: 8px; }
+    </style>
+    {% endif %}
+    
     <div class="auth-footer">
       <p>Don't have an account? <a href="{{ url_for('register') }}">Create Account</a></p>
     </div>
 
-    <!-- Quick login links for easier demo testing -->
-    <div style="margin-top: 1.5rem; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 1rem; text-align: center;">
-      <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Quick Demo Logins (Click to autofill & login):</p>
-      <div style="display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;">
-        <button class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.4rem 0.8rem;" onclick="document.getElementById('login-email').value='student@example.com'; document.getElementById('login-password').value='student';">Student Demo</button>
-        <button class="btn btn-secondary" style="font-size: 0.75rem; padding: 0.4rem 0.8rem;" onclick="document.getElementById('login-email').value='admin@example.com'; document.getElementById('login-password').value='admin';">Admin Demo</button>
-      </div>
-    </div>
   </div>
 </div>
 {% endblock %}

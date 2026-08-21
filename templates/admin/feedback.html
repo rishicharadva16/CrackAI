@@ -17,75 +17,49 @@
 </div>
 
 <div class="feedback-grid">
-  <!-- Feedback 1 -->
-  <div class="feedback-card">
-    <div class="feedback-header">
-      <div class="feedback-user">
-        <div class="avatar-sm" style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-light); color: var(--primary-color); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;">J</div>
-        <div>
-          <div style="font-weight: 600; font-size: 0.95rem;">Jane Doe</div>
-          <div style="color: var(--text-muted); font-size: 0.8rem;">student@example.com</div>
+  {% if feedback_items and feedback_items.length > 0 %}
+    {% for fb in feedback_items %}
+    <div class="feedback-card">
+      <div class="feedback-header">
+        <div class="feedback-user">
+          <div class="avatar-sm" style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-light); color: var(--primary-color); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;">
+            {{ fb.user_email[0] | upper }}
+          </div>
+          <div>
+            <div style="font-weight: 600; font-size: 0.95rem;">{{ fb.type }}</div>
+            <div style="color: var(--text-muted); font-size: 0.8rem;">{{ fb.user_email }}</div>
+          </div>
+        </div>
+        {% if fb.status == 'Resolved' %}
+          <span class="status-badge resolved">Resolved</span>
+        {% else %}
+          <span class="status-badge new">Pending</span>
+        {% endif %}
+      </div>
+      <div class="feedback-body" style="white-space: pre-wrap;">
+        {{ fb.message }}
+      </div>
+      <div class="feedback-footer">
+        <span>Submitted: {{ fb.date }}</span>
+        <div class="feedback-actions">
+          {% if fb.status != 'Resolved' %}
+          <form action="/admin/feedback/resolve" method="POST" style="display:inline;">
+            <input type="hidden" name="id" value="{{ fb.id }}">
+            <button type="submit" class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="check-circle" style="width: 14px; height: 14px;"></i> Mark Resolved</button>
+          </form>
+          {% endif %}
+          <form action="/admin/feedback/delete" method="POST" style="display:inline;" onsubmit="return confirm('Delete this feedback?');">
+            <input type="hidden" name="id" value="{{ fb.id }}">
+            <button type="submit" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="trash-2" style="width: 14px; height: 14px;"></i> Delete</button>
+          </form>
         </div>
       </div>
-      <span class="status-badge new">New</span>
     </div>
-    <div class="feedback-body">
-      <strong>Subject: Audio recording didn't save</strong><br><br>
-      During my last Data Science mock interview, my browser crashed on the 3rd question. When I refreshed, I had to start over. Is there any way to auto-save progress midway?
+    {% endfor %}
+  {% else %}
+    <div style="grid-column: 1 / -1; padding: 2rem; text-align: center; color: var(--text-muted);">
+      No feedback items found.
     </div>
-    <div class="feedback-footer">
-      <span>Submitted: 2 hours ago</span>
-      <div class="feedback-actions">
-        <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="reply" style="width: 14px; height: 14px;"></i> Reply</button>
-        <button class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="check-circle" style="width: 14px; height: 14px;"></i> Mark Resolved</button>
-      </div>
-    </div>
-  </div>
-  
-  <!-- Feedback 2 -->
-  <div class="feedback-card">
-    <div class="feedback-header">
-      <div class="feedback-user">
-        <div class="avatar-sm" style="width: 32px; height: 32px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: var(--success-color); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;">M</div>
-        <div>
-          <div style="font-weight: 600; font-size: 0.95rem;">Michael Chen</div>
-          <div style="color: var(--text-muted); font-size: 0.8rem;">michael@example.com</div>
-        </div>
-      </div>
-      <span class="status-badge resolved">Resolved</span>
-    </div>
-    <div class="feedback-body">
-      <strong>Subject: Add more system design questions</strong><br><br>
-      The platform is great, but the Web Dev section focuses too much on React. Would love to see more backend/system design architectural questions for senior roles.
-    </div>
-    <div class="feedback-footer">
-      <span>Submitted: 3 days ago • Resolved by Admin</span>
-    </div>
-  </div>
-  
-  <!-- Feedback 3 -->
-  <div class="feedback-card">
-    <div class="feedback-header">
-      <div class="feedback-user">
-        <div class="avatar-sm" style="width: 32px; height: 32px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); color: var(--warning-color); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;">A</div>
-        <div>
-          <div style="font-weight: 600; font-size: 0.95rem;">Alex Smith</div>
-          <div style="color: var(--text-muted); font-size: 0.8rem;">alex@example.com</div>
-        </div>
-      </div>
-      <span class="status-badge new">New</span>
-    </div>
-    <div class="feedback-body">
-      <strong>Subject: Unfair scoring on Python question</strong><br><br>
-      I got question 9 about the GIL. I wrote a huge answer mentioning multiprocessing, but the AI gave me a 60% because I didn't say "mutex". The grading seems a bit too strict on exact keywords.
-    </div>
-    <div class="feedback-footer">
-      <span>Submitted: Yesterday</span>
-      <div class="feedback-actions">
-        <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="reply" style="width: 14px; height: 14px;"></i> Reply</button>
-        <button class="btn btn-outline" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i data-lucide="check-circle" style="width: 14px; height: 14px;"></i> Mark Resolved</button>
-      </div>
-    </div>
-  </div>
+  {% endif %}
 </div>
 {% endblock %}
