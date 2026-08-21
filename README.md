@@ -237,17 +237,11 @@ CrackAI/
 │   └── js/
 │       └── drive-auth.js          #     ↳ Google Drive OAuth client
 │
-├── backend/                       # 🐍 Python AI microservice
-│   ├── app.py                     #     ↳ Flask application entry point
-│   ├── requirements.txt           #     ↳ Python dependencies
-│   ├── .env                       #     ↳ Backend environment variables
+├── backend/                       # 📂 Database & Configuration
+│   ├── .env                       #     ↳ Environment variables
 │   ├── db.ts                      #     ↳ Mongoose connection config
 │   ├── models.ts                  #     ↳ Mongoose schemas (User, Question, etc.)
 │   ├── seed.ts                    #     ↳ Database seed script
-│   ├── routes/
-│   │   └── ai_interview.py        #     ↳ AI interview API routes (Flask Blueprint)
-│   ├── services/
-│   │   └── groq_services.py       #     ↳ Groq LLaMA 3 API integration
 │   └── datasets/                  #     ↳ Interview question datasets
 │       ├── Software Questions.csv
 │       ├── test_dataset.csv
@@ -268,7 +262,6 @@ CrackAI/
 | Requirement | Version |
 |:------------|:--------|
 | [Node.js](https://nodejs.org/) | ≥ 18.0.0 |
-| [Python](https://www.python.org/) | ≥ 3.9 |
 | [MongoDB](https://www.mongodb.com/) | Atlas (cloud) or Community (local) |
 | [Git](https://git-scm.com/) | Latest |
 
@@ -287,45 +280,27 @@ cd CrackAI
 npm install
 ```
 
-**3. Set up the Python AI microservice**
-
-```bash
-cd backend
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
-# macOS / Linux
-source venv/bin/activate
-
-pip install -r requirements.txt
-cd ..
-```
-
 ### Environment Variables
 
-Create a `backend/.env` file with the following:
+Create a `backend/.env` file with the following keys. Note: Admin authentication is hardcoded to these variables and bypasses the database for maximum security.
 
 ```env
-# MongoDB connection string (Atlas or local)
+# MongoDB connection string
 MONGO_URI=your_mongodb_atlas_connection_string
 
-# Groq API key for LLaMA 3 (get from https://console.groq.com)
+# AI Keys
 GROQ_API_KEY=your_groq_api_key
-
-# Application secret key for session management
-SECRET_KEY=your_secret_key
-```
-
-Create a root `.env.example` (or configure via AI Studio secrets) for Gemini:
-
-```env
-# Google Gemini API key (get from https://aistudio.google.com)
 GEMINI_API_KEY=your_gemini_api_key
 
-# Application URL (auto-injected in AI Studio)
-APP_URL=http://localhost:3000
+# Google OAuth for Sign-In and Drive
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
+
+# Admin Authentication (Hardcoded)
+ADMIN_EMAIL=your_secure_admin_email@example.com
+ADMIN_PASSWORD=your_secure_admin_password
+
+# Application secret key
+SECRET_KEY=crackai_secret_key_2026
 ```
 
 ### Database Seeding
@@ -336,33 +311,17 @@ Populate the database with sample users, questions, and interview history:
 npx tsx backend/seed.ts
 ```
 
-> **Default accounts after seeding:**
->
-> | Role | Email | Password |
-> |:-----|:------|:---------|
-> | Student | `student@example.com` | `student` |
-> | Admin | `admin@example.com` | `admin` |
+> **Note on Admin Account:** The admin account is no longer seeded. You must log in directly using the `ADMIN_EMAIL` and `ADMIN_PASSWORD` you set in your `.env` file.
 
-### Running the Application (Locally)
+### Running the Application
 
-**Start the main server** (Express + TypeScript):
+**Start the unified server** (Express + TypeScript):
 
 ```bash
 npm run dev
 ```
 
-> The main application will be available at **http://localhost:3000**
-
-**Start the AI microservice** (Flask + Groq) — in a separate terminal:
-
-```bash
-cd backend
-venv\Scripts\activate       # Windows
-# source venv/bin/activate  # macOS / Linux
-python app.py
-```
-
-> The AI microservice will run on **http://localhost:5000**
+> The application will be available at **http://localhost:3000**
 
 ---
 

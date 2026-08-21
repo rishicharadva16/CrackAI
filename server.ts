@@ -187,12 +187,20 @@ const pendingUploads = new Map<string, Question[]>();
 app.use(async (req, res, next) => {
   const authUserEmail = req.cookies.auth_user;
   if (authUserEmail) {
-    try {
-      const user = await UserModel.findOne({ email: authUserEmail });
-      res.locals.user = user;
-    } catch (err) {
-      console.error('Session resolver error:', err);
-      res.locals.user = null;
+    if (process.env.ADMIN_EMAIL && authUserEmail === process.env.ADMIN_EMAIL) {
+      res.locals.user = {
+        name: 'Super Admin',
+        email: process.env.ADMIN_EMAIL,
+        role: 'admin'
+      };
+    } else {
+      try {
+        const user = await UserModel.findOne({ email: authUserEmail });
+        res.locals.user = user;
+      } catch (err) {
+        console.error('Session resolver error:', err);
+        res.locals.user = null;
+      }
     }
   } else {
     res.locals.user = null;
@@ -383,29 +391,6 @@ app.get('/', (req, res) => {
   });
 });
 
-// Seed default admin
-setTimeout(async () => {
-  try {
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@crackai.com';
-    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
-    
-    const adminExists = await UserModel.findOne({ email: adminEmail });
-    if (!adminExists) {
-      await UserModel.create({
-        id: 'admin-' + Date.now(),
-        name: 'Super Admin',
-        email: adminEmail,
-        password: adminPassword,
-        role: 'admin',
-        joined_date: new Date().toLocaleDateString()
-      });
-      console.log(`Default admin seeded with email: ${adminEmail}`);
-    }
-  } catch (e) {
-    console.error("[ADMIN] Failed to create default admin", e);
-  }
-}, 2000);
-
 // ROUTE 2: Authentication - Login
 app.get('/auth/login', (req, res) => {
   let errorMsg = '';
@@ -425,6 +410,11 @@ app.get('/auth/login', (req, res) => {
 app.post('/auth/login', async (req, res) => {
   const { email, password } = req.body;
   try {
+    if (process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL && password === process.env.ADMIN_PASSWORD) {
+      res.cookie('auth_user', email, { httpOnly: true });
+      return res.redirect('/admin/dashboard');
+    }
+
     const user = await UserModel.findOne({ email, password });
     
     if (user) {
@@ -460,6 +450,11 @@ app.post('/auth/google', async (req, res) => {
     const email = payload.email;
     const name = payload.name || 'Student';
 
+    if (process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL) {
+      res.cookie('auth_user', email, { httpOnly: true });
+      return res.redirect('/admin/dashboard');
+    }
+
     let user = await UserModel.findOne({ email });
     
     // Auto-register if user doesn't exist
@@ -478,12 +473,7 @@ app.post('/auth/google', async (req, res) => {
 
     // Log the user in securely via cookies
     res.cookie('auth_user', user.email, { httpOnly: true });
-    
-    if (user.role === 'admin') {
-      res.redirect('/admin/dashboard');
-    } else {
-      res.redirect('/student/dashboard');
-    }
+    res.redirect('/student/dashboard');
   } catch (error) {
     console.error('Google Auth Error:', error);
     res.redirect('/auth/login?error=google_failed');
@@ -503,7 +493,7 @@ app.post('/auth/register', async (req, res) => {
     const exists = await UserModel.findOne({ email });
     
     if (exists) {
-      res.render('auth/register.html', { error: 'An account with that email already exists.' });
+      res.render('auth/register.html', { error: 'An account with that email already exists.', google_client_id: process.env.GOOGLE_CLIENT_ID });
     } else {
       const newUser = await UserModel.create({
         id: "user-" + Date.now(),
