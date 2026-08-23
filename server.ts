@@ -244,6 +244,14 @@ function requireAdmin(req: any, res: any, next: any) {
   next();
 }
 
+function requireAuth(req: any, res: any, next: any) {
+  if (!res.locals.user) {
+    return res.redirect('/auth/login');
+  }
+  res.locals.is_dashboard = true;
+  next();
+}
+
 // Grading AI and Fallback logic
 async function evaluateInterviewWithGemini(
   role: string,
@@ -418,6 +426,9 @@ app.post('/auth/login', async (req, res) => {
     const user = await UserModel.findOne({ email, password });
     
     if (user) {
+      if (user.is_suspended) {
+        return res.render('auth/login.html', { error: 'Your account has been suspended. Please contact the administrator.', email });
+      }
       res.cookie('auth_user', user.email, { httpOnly: true });
       if (user.role === 'admin') {
         res.redirect('/admin/dashboard');
@@ -875,6 +886,54 @@ app.get('/admin/users', requireAdmin, async (req, res) => {
   }
 });
 
+app.post('/admin/users/toggle-suspend', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.body;
+    const user = await UserModel.findOne({ id });
+    if (user) {
+      await UserModel.findOneAndUpdate({ id }, { is_suspended: !user.is_suspended });
+    }
+    res.redirect('/admin/users');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/users');
+  }
+});
+
+app.post('/admin/users/delete', requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.body;
+    await UserModel.findOneAndDelete({ id });
+    res.redirect('/admin/users');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/users');
+  }
+});
+
+app.get('/admin/users/export', requireAdmin, async (req, res) => {
+  try {
+    const users = await UserModel.find({});
+    const history = await InterviewAttemptModel.find({});
+    
+    let csv = 'Name,Email,Role,Joined Date,Status,Total Interviews,Avg Score\n';
+    users.forEach(u => {
+      const uHistory = history.filter(h => h.user_email === u.email);
+      const total_interviews = uHistory.length;
+      const avg_score = total_interviews > 0 ? Math.round(uHistory.reduce((s, h) => s + h.score, 0) / total_interviews) : 0;
+      const status = u.is_suspended ? 'Suspended' : 'Active';
+      csv += `"${u.name}","${u.email}","${u.target_role || 'N/A'}","${u.joined_date}","${status}",${total_interviews},${avg_score}\n`;
+    });
+    
+    res.header('Content-Type', 'text/csv');
+    res.attachment('users_export.csv');
+    return res.send(csv);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/users');
+  }
+});
+
 // ROUTE 14: Admin Questions Repository (Add / Edit / Filter View)
 app.get('/admin/questions', requireAdmin, async (req, res) => {
   try {
@@ -887,12 +946,14 @@ app.get('/admin/questions', requireAdmin, async (req, res) => {
       categoryCounts[role] = (categoryCounts[role] || 0) + 1;
     });
     
+    const categoryCountsArray = Object.entries(categoryCounts).map(([role, count]) => ({ role, count }));
+    
     res.render('admin/questions.html', {
       active_page: 'admin_questions',
       page_title: 'Question Bank',
       questions,
       uploadedDatasets,
-      categoryCounts
+      categoryCounts: categoryCountsArray
     });
   } catch (err) {
     console.error(err);
@@ -1531,12 +1592,15 @@ CRITICAL RULES:
     throw new Error('Groq returned empty questions array');
   } catch (err) {
     console.error('[GROQ] Question generation failed, using database fallback:', err);
-    let qs = await QuestionModel.find({ role, difficulty });
+    const adminEmail = process.env.ADMIN_EMAIL || 'admin@crackai.com';
+    const adminFilter = { uploaded_by: { $in: [null, undefined, adminEmail] } };
+    
+    let qs = await QuestionModel.find({ role, difficulty, ...adminFilter });
     if (qs.length === 0) {
-      qs = await QuestionModel.find({ role });
+      qs = await QuestionModel.find({ role, ...adminFilter });
     }
     if (qs.length === 0) {
-      qs = await QuestionModel.find({});
+      qs = await QuestionModel.find({ ...adminFilter });
     }
     const fallback = Array.from(new Set(qs.map(q => q.text)))
       .sort(() => 0.5 - Math.random())
@@ -2134,7 +2198,7 @@ function autoCategorizeQuestion(text: string, ideal: string = ''): { role: strin
   return { role, difficulty };
 }
 
-app.post('/student/datasets/upload', requireStudent, upload.single('dataset'), async (req, res) => {
+app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), async (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
   
   const file = req.file;
@@ -2551,7 +2615,7 @@ app.post('/student/datasets/upload', requireStudent, upload.single('dataset'), a
   }
 });
 
-app.post('/student/datasets/approve-draft', requireStudent, express.json({ limit: '50mb' }), async (req, res) => {
+app.post('/student/datasets/approve-draft', requireAuth, express.json({ limit: '50mb' }), async (req, res) => {
   const { drafts, uploadId, filename } = req.body;
   
   try {

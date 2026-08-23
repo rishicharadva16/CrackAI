@@ -9,6 +9,7 @@
     <p>Review, create, edit, or remove mock interview questions.</p>
   </div>
   <div style="display: flex; gap: 1rem;">
+    <button class="btn btn-secondary" id="open-upload-modal-btn"><i data-lucide="upload"></i> Upload Dataset</button>
     <button class="btn btn-primary" id="open-add-modal-btn"><i data-lucide="plus"></i> Add Question</button>
   </div>
 </div>
@@ -19,18 +20,12 @@
     <div class="label">Total Questions</div>
     <div class="value" style="color: var(--primary-color);">{{ questions.length | default(0) }}</div>
   </div>
+  {% for cat in categoryCounts %}
   <div class="admin-summary-item">
-    <div class="label">Data Science</div>
-    <div class="value" style="color: #8B5CF6;">4</div>
+    <div class="label">{{ cat.role }}</div>
+    <div class="value" style="color: var(--success-color);">{{ cat.count }}</div>
   </div>
-  <div class="admin-summary-item">
-    <div class="label">Web Dev</div>
-    <div class="value" style="color: #10B981;">3</div>
-  </div>
-  <div class="admin-summary-item">
-    <div class="label">Python / HR</div>
-    <div class="value" style="color: #F59E0B;">5</div>
-  </div>
+  {% endfor %}
 </div>
 
 {% if uploadedDatasets and uploadedDatasets.length > 0 %}
@@ -216,8 +211,246 @@
   <input type="hidden" name="id" id="delete-question-id" value="">
 </form>
 
+<!-- Modal: Upload Dataset -->
+<div class="modal" id="upload-modal">
+  <div class="glass-card modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+        <i data-lucide="upload" style="color: var(--success-color);"></i> Upload Material
+      </h3>
+      <button class="modal-close" id="close-upload-modal-btn"><i data-lucide="x"></i></button>
+    </div>
+    
+    <form id="upload-dataset-form">
+      <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
+        Upload a <strong style="color: var(--success-color);">CSV, JSON, or PDF</strong> file. PDFs will extract text and open a Review window.
+      </p>
+      
+      <div class="form-group">
+        <label for="dataset-file">Select File</label>
+        <input type="file" id="dataset-file" name="dataset" class="form-control" accept=".csv,.json,.pdf" required>
+      </div>
+      
+      <div class="modal-footer" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--bg-card-border);">
+        <button type="button" class="btn btn-secondary" id="cancel-upload-modal-btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submit-upload-btn" style="background: var(--success-color);">
+          <span id="upload-btn-text">Upload & Process</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Draft & Review -->
+<div class="modal" id="draft-review-modal">
+  <div class="glass-card modal-content" style="max-width: 800px; max-height: 90vh; display: flex; flex-direction: column;">
+    <div class="modal-header">
+      <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+        <i data-lucide="check-square" style="color: var(--success-color);"></i> Review Extracted Questions
+      </h3>
+      <button class="modal-close" id="close-draft-modal-btn"><i data-lucide="x"></i></button>
+    </div>
+    
+    <p id="draft-review-msg" style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1rem;">
+      We extracted these questions from your material. Please review and edit them. Delete any rows that are incorrect.
+    </p>
+    
+    <div style="flex: 1; overflow-y: auto; padding-right: 0.5rem; margin-bottom: 1.5rem;">
+      <div id="draft-questions-container" style="display: flex; flex-direction: column; gap: 1rem;">
+        <!-- Draft questions injected here -->
+      </div>
+    </div>
+    
+    <div class="modal-footer" style="padding-top: 1rem; border-top: 1px solid var(--bg-card-border);">
+      <button type="button" class="btn btn-secondary" id="cancel-draft-modal-btn">Cancel</button>
+      <button type="button" class="btn btn-primary" id="approve-drafts-btn" style="background: var(--success-color);">
+        Approve & Save All
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
   document.addEventListener('DOMContentLoaded', () => {
+    // 0. Upload Dataset Modals Logic
+    const uploadModal = document.getElementById('upload-modal');
+    const draftModal = document.getElementById('draft-review-modal');
+    const openUploadBtn = document.getElementById('open-upload-modal-btn');
+    
+    if (openUploadBtn) {
+      openUploadBtn.addEventListener('click', () => {
+        uploadModal.classList.add('active');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      });
+    }
+    document.getElementById('close-upload-modal-btn').addEventListener('click', () => uploadModal.classList.remove('active'));
+    document.getElementById('cancel-upload-modal-btn').addEventListener('click', () => uploadModal.classList.remove('active'));
+    document.getElementById('close-draft-modal-btn').addEventListener('click', () => draftModal.classList.remove('active'));
+    document.getElementById('cancel-draft-modal-btn').addEventListener('click', () => draftModal.classList.remove('active'));
+
+    const uploadForm = document.getElementById('upload-dataset-form');
+    const uploadBtnText = document.getElementById('upload-btn-text');
+    let currentUploadId = null;
+    let currentFilename = null;
+
+    if (uploadForm) {
+      uploadForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById('dataset-file');
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('dataset', file);
+
+        uploadBtnText.textContent = 'Processing...';
+        const submitBtn = document.getElementById('submit-upload-btn');
+        submitBtn.disabled = true;
+
+        try {
+          const response = await fetch('/student/datasets/upload', {
+            method: 'POST',
+            body: formData
+          });
+          
+          const data = await response.json();
+          
+          if (response.ok) {
+            uploadModal.classList.remove('active');
+            
+            if (data.type === 'draft') {
+              currentUploadId = data.uploadId || null;
+              currentFilename = data.filename || null;
+              renderDrafts(data.drafts, data.message);
+              draftModal.classList.add('active');
+            } else {
+              alert(data.message);
+              window.location.reload();
+            }
+          } else {
+            alert('Error: ' + data.message);
+          }
+        } catch (err) {
+          console.error(err);
+          alert('Upload failed. Check your connection.');
+        } finally {
+          uploadBtnText.textContent = 'Upload & Process';
+          submitBtn.disabled = false;
+          uploadForm.reset();
+        }
+      });
+    }
+
+    function renderDrafts(drafts, customMessage) {
+      const container = document.getElementById('draft-questions-container');
+      container.innerHTML = '';
+      
+      const msgEl = document.getElementById('draft-review-msg');
+      if (customMessage) msgEl.innerHTML = customMessage;
+
+      if (drafts.length === 0) {
+        container.innerHTML = '<p style="color: var(--danger-color);">No questions could be extracted from this file.</p>';
+        return;
+      }
+      
+      drafts.forEach((draft) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 1rem; position: relative; background: var(--bg-card);';
+        
+        card.innerHTML = `
+          <button type="button" class="btn btn-sm danger" style="position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.25rem 0.5rem; background: transparent; border: 1px solid var(--danger-color); color: var(--danger-color);" onclick="this.parentElement.remove()" title="Delete this draft">
+            X
+          </button>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem; padding-right: 2.5rem;">
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-color);">Role</label>
+              <select class="form-control draft-role" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+                <option value="Software" ${draft.role==='Software'?'selected':''}>Software</option>
+                <option value="Data Science" ${draft.role==='Data Science'?'selected':''}>Data Science</option>
+                <option value="Web Dev" ${draft.role==='Web Dev'?'selected':''}>Web Dev</option>
+                <option value="Python" ${draft.role==='Python'?'selected':''}>Python</option>
+                <option value="HR" ${draft.role==='HR'?'selected':''}>HR</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.8rem; font-weight: 600; color: var(--text-color);">Difficulty</label>
+              <select class="form-control draft-diff" style="padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+                <option value="Easy" ${draft.difficulty==='Easy'?'selected':''}>Easy</option>
+                <option value="Medium" ${draft.difficulty==='Medium'?'selected':''}>Medium</option>
+                <option value="Hard" ${draft.difficulty==='Hard'?'selected':''}>Hard</option>
+              </select>
+            </div>
+          </div>
+          
+          <div style="margin-bottom: 0.5rem;">
+            <label style="font-size: 0.8rem; font-weight: 600; color: var(--primary-color);">Question</label>
+            <textarea class="form-control draft-text" rows="2" style="font-size: 0.9rem;">${draft.text}</textarea>
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; font-weight: 600; color: var(--success-color);">Ideal Answer</label>
+            <textarea class="form-control draft-ideal" rows="3" style="font-size: 0.9rem;">${draft.ideal}</textarea>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    const approveBtn = document.getElementById('approve-drafts-btn');
+    if (approveBtn) {
+      approveBtn.addEventListener('click', async () => {
+        const container = document.getElementById('draft-questions-container');
+        const cards = container.children;
+        const approvedDrafts = [];
+        
+        for (let card of cards) {
+          if (card.tagName === 'P') continue;
+          approvedDrafts.push({
+            role: card.querySelector('.draft-role').value,
+            difficulty: card.querySelector('.draft-diff').value,
+            text: card.querySelector('.draft-text').value,
+            ideal: card.querySelector('.draft-ideal').value,
+            source: 'pdf'
+          });
+        }
+        
+        if (approvedDrafts.length === 0) {
+          alert('No drafts to save.');
+          return;
+        }
+        
+        approveBtn.textContent = 'Saving...';
+        approveBtn.disabled = true;
+        
+        try {
+          const payload = { 
+            drafts: approvedDrafts,
+            uploadId: currentUploadId,
+            filename: currentFilename
+          };
+          const response = await fetch('/student/datasets/approve-draft', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          
+          const result = await response.json();
+          if (response.ok) {
+            alert(result.message);
+            window.location.reload();
+          } else {
+            alert('Failed to save drafts: ' + result.message);
+          }
+        } catch (err) {
+          console.error(err);
+          alert('Network error while saving.');
+        } finally {
+          approveBtn.textContent = 'Approve & Save All';
+          approveBtn.disabled = false;
+        }
+      });
+    }
+
     // 1. Filter Logic & Pagination
     const roleFilter = document.getElementById('role-filter');
     const diffFilter = document.getElementById('difficulty-filter');

@@ -9,6 +9,7 @@ export interface IUser extends Document {
   target_role?: string;
   streak?: number;
   joined_date: string;
+  is_suspended?: boolean;
 }
 
 const UserSchema = new Schema<IUser>({
@@ -19,7 +20,8 @@ const UserSchema = new Schema<IUser>({
   role: { type: String, required: true },
   target_role: { type: String },
   streak: { type: Number, default: 0 },
-  joined_date: { type: String, required: true }
+  joined_date: { type: String, required: true },
+  is_suspended: { type: Boolean, default: false }
 });
 export const User = mongoose.model<IUser>('User', UserSchema);
 

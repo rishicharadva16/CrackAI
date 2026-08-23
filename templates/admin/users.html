@@ -8,7 +8,7 @@
     <h3><i data-lucide="users"></i> User Management</h3>
     <p>Monitor student registrations, engagement, and platform activity.</p>
   </div>
-  <button class="btn btn-primary"><i data-lucide="download"></i> Export CSV</button>
+  <a href="/admin/users/export" class="btn btn-primary"><i data-lucide="download"></i> Export CSV</a>
 </div>
 
 <!-- Summary Row -->
@@ -25,9 +25,15 @@
     <div class="label">Avg Score</div>
     <div class="value" style="color: var(--warning-color);">72%</div>
   </div>
+  {% set suspendedCount = 0 %}
+  {% for u in users %}
+    {% if u.is_suspended %}
+      {% set suspendedCount = suspendedCount + 1 %}
+    {% endif %}
+  {% endfor %}
   <div class="admin-summary-item">
     <div class="label">Suspended</div>
-    <div class="value" style="color: var(--danger-color);">0</div>
+    <div class="value" style="color: var(--danger-color);">{{ suspendedCount }}</div>
   </div>
 </div>
 
@@ -103,13 +109,23 @@
               </td>
               <td style="color: var(--text-muted); font-size: 0.85rem;">{{ u.joined_date | default('2026-01-10') }}</td>
               <td>
-                <span class="status-badge active"><span class="status-badge-dot"></span> Active</span>
+                {% if u.is_suspended %}
+                  <span class="status-badge" style="background: var(--danger-light); color: var(--danger-color);"><span class="status-badge-dot" style="background: var(--danger-color);"></span> Suspended</span>
+                {% else %}
+                  <span class="status-badge active"><span class="status-badge-dot"></span> Active</span>
+                {% endif %}
               </td>
               <td>
                 <div class="action-btn-group" style="justify-content: flex-end;">
-                  <button class="action-btn" title="View Profile"><i data-lucide="eye"></i></button>
-                  <button class="action-btn warning" title="Suspend User"><i data-lucide="slash"></i></button>
-                  <button class="action-btn danger" title="Delete User"><i data-lucide="trash-2"></i></button>
+                  <button class="action-btn" title="View Profile" onclick="viewProfile('{{ u.name | escape }}', '{{ u.email | escape }}', '{{ u.target_role | default('N/A') | escape }}', '{{ u.joined_date | escape }}', {{ u.total_interviews | default(0) }}, {{ u.avg_score | default(0) }})"><i data-lucide="eye"></i></button>
+                  <form action="/admin/users/toggle-suspend" method="POST" style="display:inline;">
+                    <input type="hidden" name="id" value="{{ u.id }}">
+                    <button type="submit" class="action-btn warning" title="{% if u.is_suspended %}Unsuspend User{% else %}Suspend User{% endif %}"><i data-lucide="slash"></i></button>
+                  </form>
+                  <form action="/admin/users/delete" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this user?');">
+                    <input type="hidden" name="id" value="{{ u.id }}">
+                    <button type="submit" class="action-btn danger" title="Delete User"><i data-lucide="trash-2"></i></button>
+                  </form>
                 </div>
               </td>
             </tr>
@@ -140,7 +156,37 @@
   </div>
 </div>
 
+<!-- Modal: View Profile -->
+<div class="modal" id="profile-modal">
+  <div class="glass-card modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h3 class="modal-title"><i data-lucide="user" style="color: var(--primary-color);"></i> User Profile</h3>
+      <button class="modal-close" onclick="document.getElementById('profile-modal').classList.remove('active')"><i data-lucide="x"></i></button>
+    </div>
+    <div style="padding: 1rem 0;">
+      <p><strong>Name:</strong> <span id="modal-name"></span></p>
+      <p><strong>Email:</strong> <span id="modal-email"></span></p>
+      <p><strong>Target Role:</strong> <span id="modal-role"></span></p>
+      <p><strong>Joined Date:</strong> <span id="modal-joined"></span></p>
+      <p><strong>Total Interviews:</strong> <span id="modal-interviews"></span></p>
+      <p><strong>Average Score:</strong> <span id="modal-score"></span>%</p>
+    </div>
+    <div class="modal-footer" style="margin-top: 1rem;">
+      <button class="btn btn-secondary" onclick="document.getElementById('profile-modal').classList.remove('active')">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  function viewProfile(name, email, role, joined, interviews, score) {
+    document.getElementById('modal-name').textContent = name;
+    document.getElementById('modal-email').textContent = email;
+    document.getElementById('modal-role').textContent = role;
+    document.getElementById('modal-joined').textContent = joined;
+    document.getElementById('modal-interviews').textContent = interviews;
+    document.getElementById('modal-score').textContent = score;
+    document.getElementById('profile-modal').classList.add('active');
+  }
   document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('user-search-input');
     const tableRows = document.querySelectorAll('.user-row');
