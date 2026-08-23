@@ -881,11 +881,18 @@ app.get('/admin/questions', requireAdmin, async (req, res) => {
     const questions = await QuestionModel.find({});
     const uploadedDatasets = await UploadedDatasetModel.find({});
     
+    const categoryCounts: Record<string, number> = {};
+    questions.forEach(q => {
+      const role = q.role || 'Uncategorized';
+      categoryCounts[role] = (categoryCounts[role] || 0) + 1;
+    });
+    
     res.render('admin/questions.html', {
       active_page: 'admin_questions',
       page_title: 'Question Bank',
       questions,
-      uploadedDatasets
+      uploadedDatasets,
+      categoryCounts
     });
   } catch (err) {
     console.error(err);
