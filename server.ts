@@ -223,6 +223,9 @@ app.use(async (req, res, next) => {
 
 // Authentication Guard Middlewares
 function requireStudent(req: any, res: any, next: any) {
+  if (res.locals.platform_settings && res.locals.platform_settings.maintenance_mode) {
+    return res.redirect('/maintenance');
+  }
   if (!res.locals.user) {
     return res.redirect('/auth/login');
   }
@@ -245,6 +248,9 @@ function requireAdmin(req: any, res: any, next: any) {
 }
 
 function requireAuth(req: any, res: any, next: any) {
+  if (res.locals.platform_settings && res.locals.platform_settings.maintenance_mode && res.locals.user?.role !== 'admin') {
+    return res.redirect('/maintenance');
+  }
   if (!res.locals.user) {
     return res.redirect('/auth/login');
   }
@@ -2695,6 +2701,103 @@ app.post('/student/datasets/delete', requireStudent, async (req, res) => {
     console.error(err);
     res.redirect('/student/practice');
   }
+});
+
+// ============================================
+// EXPORT ENDPOINTS & MAINTENANCE
+// ============================================
+
+app.get('/admin/dashboard/export-users', requireAdmin, (req, res) => {
+  res.redirect('/admin/users/export');
+});
+
+app.get('/admin/dashboard/export-interviews', requireAdmin, async (req, res) => {
+  try {
+    const history = await InterviewAttemptModel.find({});
+    let csv = 'Interview ID,User Email,Role,Difficulty,Score,Date\n';
+    history.forEach(h => {
+      csv += `"${h.id}","${h.user_email}","${h.role}","${h.difficulty}",${h.score},"${h.date}"\n`;
+    });
+    res.header('Content-Type', 'text/csv');
+    res.attachment('interviews_export.csv');
+    return res.send(csv);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/dashboard');
+  }
+});
+
+app.get('/admin/analytics/export', requireAdmin, (req, res) => {
+  res.redirect('/admin/dashboard/export-interviews');
+});
+
+app.get('/admin/feedback/export', requireAdmin, async (req, res) => {
+  try {
+    const feedback = await FeedbackModel.find({});
+    let csv = 'Feedback ID,User Email,Type,Message,Status,Date\n';
+    feedback.forEach(f => {
+      csv += `"${f.id}","${f.user_email}","${f.type}","${f.message.replace(/"/g, '""')}","${f.status}","${f.date}"\n`;
+    });
+    res.header('Content-Type', 'text/csv');
+    res.attachment('feedback_export.csv');
+    return res.send(csv);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/feedback');
+  }
+});
+
+app.get('/admin/announcements/export', requireAdmin, async (req, res) => {
+  try {
+    const announcements = await AnnouncementModel.find({});
+    let csv = 'ID,Title,Message,Status,Date\n';
+    announcements.forEach(a => {
+      const status = a.is_new ? 'Active' : 'Expired';
+      csv += `"${a.id}","${a.title.replace(/"/g, '""')}","${a.message.replace(/"/g, '""')}","${status}","${a.date}"\n`;
+    });
+    res.header('Content-Type', 'text/csv');
+    res.attachment('announcements_export.csv');
+    return res.send(csv);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/announcements');
+  }
+});
+
+app.get('/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    let settings = await PlatformSettingsModel.findOne({ id: 'global' });
+    if (!settings) settings = await PlatformSettingsModel.create({ id: 'global' });
+    res.render('admin/settings.html', {
+      active_page: 'admin_settings',
+      page_title: 'Settings',
+      platform_settings: settings
+    });
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/dashboard');
+  }
+});
+
+app.post('/admin/settings/save', requireAdmin, async (req, res) => {
+  try {
+    const { platform_name, maintenance_mode } = req.body;
+    let settings = await PlatformSettingsModel.findOne({ id: 'global' });
+    if (!settings) settings = new PlatformSettingsModel({ id: 'global' });
+    
+    settings.platform_name = platform_name || 'CrackAI';
+    settings.maintenance_mode = maintenance_mode === 'true' || maintenance_mode === 'on';
+    
+    await settings.save();
+    res.redirect('/admin/settings');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/settings');
+  }
+});
+
+app.get('/maintenance', (req, res) => {
+  res.sendFile(path.join(process.cwd(), 'templates', 'errors', 'maintenance.html'));
 });
 
 // ============================================

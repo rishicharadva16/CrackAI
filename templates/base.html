@@ -161,15 +161,14 @@
           <div class="topbar-actions">
             {% if user and user.role == 'admin' %}
               <!-- Admin Topbar: Search + Notifications + Profile -->
-              <div class="topbar-search">
-                <i data-lucide="search"></i>
-                <input type="text" placeholder="Search anything..." class="topbar-search-input">
+              <div class="topbar-search" style="visibility: hidden;">
+                <!-- Search removed as requested -->
               </div>
               
-              <div class="topbar-notification" id="notification-bell">
+              <a href="#" class="topbar-notification" id="notification-bell" style="text-decoration: none; color: inherit;">
                 <i data-lucide="bell"></i>
                 <span class="notification-dot"></span>
-              </div>
+              </a>
               
               <div class="topbar-profile-dropdown" id="admin-profile-dropdown">
                 <div class="avatar" title="Admin">

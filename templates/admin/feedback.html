@@ -10,10 +10,13 @@
   </div>
 </div>
 
-<div class="filter-tabs">
-  <button class="filter-tab active">All Tickets</button>
-  <button class="filter-tab">New <span style="background: rgba(79, 70, 229, 0.1); color: var(--primary-color); padding: 2px 6px; border-radius: 10px; margin-left: 4px; font-size: 0.75rem;">2</span></button>
-  <button class="filter-tab">Resolved</button>
+<div class="filter-tabs" style="display: flex; justify-content: space-between; align-items: center;">
+  <div>
+    <button class="filter-tab active" data-filter="all">All Tickets</button>
+    <button class="filter-tab" data-filter="new">New</button>
+    <button class="filter-tab" data-filter="resolved">Resolved</button>
+  </div>
+  <a href="/admin/feedback/export" class="btn btn-outline" style="text-decoration: none; padding: 0.3rem 0.8rem; font-size: 0.85rem;"><i data-lucide="download" style="width: 14px; height: 14px;"></i> Export</a>
 </div>
 
 <div class="feedback-grid">
@@ -62,4 +65,34 @@
     </div>
   {% endif %}
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    const feedbackCards = document.querySelectorAll('.feedback-card');
+
+    filterTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        // Update active class
+        filterTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        const filterValue = tab.getAttribute('data-filter');
+
+        feedbackCards.forEach(card => {
+          const isResolved = card.querySelector('.status-badge').classList.contains('resolved');
+          if (filterValue === 'all') {
+            card.style.display = 'block';
+          } else if (filterValue === 'new' && !isResolved) {
+            card.style.display = 'block';
+          } else if (filterValue === 'resolved' && isResolved) {
+            card.style.display = 'block';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
+  });
+</script>
 {% endblock %}

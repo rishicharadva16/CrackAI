@@ -12,11 +12,14 @@
 </div>
 
 <!-- Filter Tabs -->
-<div class="filter-tabs">
-  <button class="filter-tab active">All</button>
-  <button class="filter-tab">Active</button>
-  <button class="filter-tab">Drafts</button>
-  <button class="filter-tab">Expired</button>
+<div class="filter-tabs" style="display: flex; justify-content: space-between; align-items: center;">
+  <div>
+    <button class="filter-tab active" data-filter="all">All</button>
+    <button class="filter-tab" data-filter="active">Active</button>
+    <button class="filter-tab" data-filter="drafts">Drafts</button>
+    <button class="filter-tab" data-filter="expired">Expired</button>
+  </div>
+  <a href="/admin/announcements/export" class="btn btn-outline" style="text-decoration: none; padding: 0.3rem 0.8rem; font-size: 0.85rem;"><i data-lucide="download" style="width: 14px; height: 14px;"></i> Export</a>
 </div>
 
 <div class="announcements-grid">
@@ -107,6 +110,42 @@
     if(openBtn) openBtn.addEventListener('click', () => modal.classList.add('active'));
     if(closeBtn) closeBtn.addEventListener('click', () => modal.classList.remove('active'));
     if(cancelBtn) cancelBtn.addEventListener('click', () => modal.classList.remove('active'));
+  });
+</script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const filterTabs = document.querySelectorAll('.filter-tab');
+    const annCards = document.querySelectorAll('.announcement-card');
+
+    filterTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        // Update active class
+        filterTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        const filterValue = tab.getAttribute('data-filter');
+
+        annCards.forEach(card => {
+          const badge = card.querySelector('.status-badge');
+          const isNew = badge && badge.classList.contains('active');
+          const isExpired = badge && badge.classList.contains('expired');
+
+          if (filterValue === 'all') {
+            card.style.display = 'block';
+          } else if (filterValue === 'active' && isNew) {
+            card.style.display = 'block';
+          } else if (filterValue === 'expired' && isExpired) {
+            card.style.display = 'block';
+          } else if (filterValue === 'drafts') {
+            // No draft logic exists in cards currently, just hide all if drafts selected
+            card.style.display = 'none';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
   });
 </script>
 {% endblock %}
