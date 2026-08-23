@@ -35,10 +35,10 @@ app.get(['/favicon.ico', '/public/favicon.png', '/public/favicon.ico'], async (r
       // Extract mime type (e.g., image/png, image/jpeg)
       const match = settings.logo_base64.match(/^data:(image\/\w+);base64,/);
       const mimeType = match ? match[1] : 'image/png';
-      
+
       const base64Data = settings.logo_base64.replace(/^data:image\/\w+;base64,/, '');
       const imgBuffer = Buffer.from(base64Data, 'base64');
-      
+
       res.writeHead(200, {
         'Content-Type': mimeType,
         'Content-Length': imgBuffer.length,
@@ -52,7 +52,7 @@ app.get(['/favicon.ico', '/public/favicon.png', '/public/favicon.ico'], async (r
   } catch (err) {
     console.error('Favicon error:', err);
   }
-  
+
   // Fallback to default Brain SVG if no logo is uploaded
   const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/></svg>`;
   res.writeHead(200, {
@@ -73,7 +73,7 @@ const env = nunjucks.configure('templates', {
 });
 
 // Register missing 'tojson' filter used by Student Dashboard templates
-env.addFilter('tojson', function(val: any) {
+env.addFilter('tojson', function (val: any) {
   return JSON.stringify(val);
 });
 
@@ -205,7 +205,7 @@ app.use(async (req, res, next) => {
   } else {
     res.locals.user = null;
   }
-  
+
   // Load Global Platform Settings
   try {
     let settings = await PlatformSettingsModel.findOne({ id: 'global' });
@@ -216,7 +216,7 @@ app.use(async (req, res, next) => {
   } catch (err) {
     res.locals.platform_settings = { platform_name: 'CrackAI' };
   }
-  
+
   res.locals.is_dashboard = false; // Default layout is public
   next();
 });
@@ -332,7 +332,7 @@ async function fallbackEvaluateInterview(
   user_answers: string[]
 ) {
   const questions_feedback = [];
-  
+
   for (let i = 0; i < questions_list.length; i++) {
     const q = questions_list[i];
     const ans = user_answers[i] || "";
@@ -340,7 +340,7 @@ async function fallbackEvaluateInterview(
     let similarity = 0;
     let feedback = "";
     let ideal_guide = "";
-    
+
     // Find ideal guideline from MongoDB question repo
     const repoMatch = await QuestionModel.findOne({ text: q });
     ideal_guide = repoMatch ? repoMatch.ideal : "Should outline the core architectural layers, lifecycle hooks, optimization tricks, and standard use cases.";
@@ -409,7 +409,7 @@ app.get('/auth/login', (req, res) => {
   } else if (req.query.error === 'google_failed') {
     errorMsg = 'Google Sign-In failed. Please try again.';
   }
-  res.render('auth/login.html', { 
+  res.render('auth/login.html', {
     error: errorMsg,
     google_client_id: process.env.GOOGLE_CLIENT_ID
   });
@@ -424,7 +424,7 @@ app.post('/auth/login', async (req, res) => {
     }
 
     const user = await UserModel.findOne({ email, password });
-    
+
     if (user) {
       if (user.is_suspended) {
         return res.render('auth/login.html', { error: 'Your account has been suspended. Please contact the administrator.', email });
@@ -467,7 +467,7 @@ app.post('/auth/google', async (req, res) => {
     }
 
     let user = await UserModel.findOne({ email });
-    
+
     // Auto-register if user doesn't exist
     if (!user) {
       user = await UserModel.create({
@@ -502,7 +502,7 @@ app.post('/auth/register', async (req, res) => {
   const { name, email, target_role, password } = req.body;
   try {
     const exists = await UserModel.findOne({ email });
-    
+
     if (exists) {
       res.render('auth/register.html', { error: 'An account with that email already exists.', google_client_id: process.env.GOOGLE_CLIENT_ID });
     } else {
@@ -551,14 +551,14 @@ app.get('/student/dashboard', requireStudent, async (req, res) => {
   try {
     const studentHistory = await InterviewAttemptModel.find({ user_email: email });
     const announcements = await AnnouncementModel.find({});
-    
+
     // Calculate average score
     let avg_score = 0;
     if (studentHistory.length > 0) {
       const sum = studentHistory.reduce((s, h) => s + h.score, 0);
       avg_score = Math.round(sum / studentHistory.length);
     }
-    
+
     // Find Best Role (highest score)
     let best_role = 'N/A';
     if (studentHistory.length > 0) {
@@ -570,7 +570,7 @@ app.get('/student/dashboard', requireStudent, async (req, res) => {
         }
       });
     }
-    
+
     const stats = {
       total_interviews: studentHistory.length,
       avg_score,
@@ -643,7 +643,7 @@ app.post('/student/submit', requireStudent, async (req, res) => {
   const parsedAnswers = JSON.parse(answers || '[]');
   const finalRole = (role && String(role).trim()) ? String(role).trim() : 'General';
   const finalDiff = (difficulty && String(difficulty).trim()) ? String(difficulty).trim() : 'Medium';
-  
+
   try {
     let matchedQs = await QuestionModel.find({ role: finalRole, difficulty: finalDiff });
     if (matchedQs.length === 0) {
@@ -652,7 +652,7 @@ app.post('/student/submit', requireStudent, async (req, res) => {
     if (matchedQs.length === 0) {
       matchedQs = await QuestionModel.find({});
     }
-    
+
     // Reconstruct exact question text based on answers length
     const questions_list: string[] = [];
     for (let i = 0; i < parsedAnswers.length; i++) {
@@ -684,7 +684,7 @@ app.post('/student/submit', requireStudent, async (req, res) => {
       score: resultDetails.score || 0,
       details: resultDetails
     });
-    
+
     // Award streak increment
     await UserModel.findOneAndUpdate(
       { email: res.locals.user.email },
@@ -703,7 +703,7 @@ app.get('/student/result', requireStudent, async (req, res) => {
   const attemptId = req.query.id as string;
   try {
     const attempt = await InterviewAttemptModel.findOne({ id: attemptId, user_email: res.locals.user.email });
-    
+
     if (!attempt) {
       return res.redirect('/student/dashboard');
     }
@@ -723,7 +723,7 @@ app.get('/student/history', requireStudent, async (req, res) => {
   const email = res.locals.user.email;
   try {
     const studentHistory = await InterviewAttemptModel.find({ user_email: email });
-    
+
     res.render('student/history.html', {
       active_page: 'interview_history',
       history: studentHistory.reverse()
@@ -750,15 +750,15 @@ app.post('/student/profile', requireStudent, async (req, res) => {
       if (exists) {
         return res.render('student/profile.html', { active_page: 'profile', error: 'An account with that email already exists.' });
       }
-      
+
       // Update cookies/session email if changed
       const oldEmail = user.email;
-      
+
       await UserModel.findOneAndUpdate(
         { id: user.id },
         { name, email, target_role }
       );
-      
+
       if (oldEmail !== email) {
         // Migrate history logs too
         await InterviewAttemptModel.updateMany(
@@ -798,7 +798,7 @@ app.get('/admin/dashboard', requireAdmin, async (req, res) => {
     const history = await InterviewAttemptModel.find({});
     const total_interviews = history.length;
     const avg_score = total_interviews > 0 ? Math.round(history.reduce((s, h) => s + h.score, 0) / total_interviews) : 0;
-    
+
     // Calculate popular role
     const roleCounts: Record<string, number> = {};
     history.forEach(h => {
@@ -815,12 +815,12 @@ app.get('/admin/dashboard', requireAdmin, async (req, res) => {
 
     // Real dynamic date-based calculations
     const today = new Date().toISOString().split('T')[0];
-    
+
     // Active users: Users joined today OR users who took an interview today
     const usersJoinedToday = await UserModel.countDocuments({ joined_date: { $regex: '^' + today } });
     const interviewsTodayList = history.filter(h => h.date.startsWith(today));
     const activeUserEmails = new Set(interviewsTodayList.map(h => h.user_email));
-    
+
     // Since users joined today might not have taken interviews, let's roughly approximate active users
     const active_users_today = Math.max(usersJoinedToday, activeUserEmails.size);
     const interviews_today = interviewsTodayList.length;
@@ -861,13 +861,13 @@ app.get('/admin/users', requireAdmin, async (req, res) => {
   try {
     const users = await UserModel.find({});
     const history = await InterviewAttemptModel.find({});
-    
+
     // Populate registration counts and averages for each user in list
     const usersWithStats = users.map(u => {
       const uHistory = history.filter(h => h.user_email === u.email);
       const total_interviews = uHistory.length;
       const avg_score = total_interviews > 0 ? Math.round(uHistory.reduce((s, h) => s + h.score, 0) / total_interviews) : 0;
-      
+
       return {
         ...u.toObject(),
         total_interviews,
@@ -915,7 +915,7 @@ app.get('/admin/users/export', requireAdmin, async (req, res) => {
   try {
     const users = await UserModel.find({});
     const history = await InterviewAttemptModel.find({});
-    
+
     let csv = 'Name,Email,Role,Joined Date,Status,Total Interviews,Avg Score\n';
     users.forEach(u => {
       const uHistory = history.filter(h => h.user_email === u.email);
@@ -924,7 +924,7 @@ app.get('/admin/users/export', requireAdmin, async (req, res) => {
       const status = u.is_suspended ? 'Suspended' : 'Active';
       csv += `"${u.name}","${u.email}","${u.target_role || 'N/A'}","${u.joined_date}","${status}",${total_interviews},${avg_score}\n`;
     });
-    
+
     res.header('Content-Type', 'text/csv');
     res.attachment('users_export.csv');
     return res.send(csv);
@@ -939,15 +939,18 @@ app.get('/admin/questions', requireAdmin, async (req, res) => {
   try {
     const questions = await QuestionModel.find({});
     const uploadedDatasets = await UploadedDatasetModel.find({});
-    
+
     const categoryCounts: Record<string, number> = {};
     questions.forEach(q => {
       const role = q.role || 'Uncategorized';
       categoryCounts[role] = (categoryCounts[role] || 0) + 1;
     });
-    
-    const categoryCountsArray = Object.entries(categoryCounts).map(([role, count]) => ({ role, count }));
-    
+
+    const categoryCountsArray = Object.entries(categoryCounts)
+      .map(([role, count]) => ({ role, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3);
+
     res.render('admin/questions.html', {
       active_page: 'admin_questions',
       page_title: 'Question Bank',
@@ -964,7 +967,7 @@ app.get('/admin/questions', requireAdmin, async (req, res) => {
 // Add / Edit save endpoint
 app.post('/admin/questions/save', requireAdmin, async (req, res) => {
   const { id, role, difficulty, text, ideal } = req.body;
-  
+
   try {
     if (id) {
       // Edit action
@@ -1018,17 +1021,17 @@ app.post('/admin/datasets/delete', requireAdmin, async (req, res) => {
 app.get('/admin/analytics', requireAdmin, async (req, res) => {
   try {
     const history = await InterviewAttemptModel.find({});
-    
+
     // Total interview minutes
     let totalMinutes = 0;
     history.forEach(h => {
       const minMatch = h.duration.match(/(\d+)/);
       if (minMatch) totalMinutes += parseInt(minMatch[1], 10);
     });
-    
+
     const avgDuration = history.length > 0 ? Math.round(totalMinutes / history.length) : 0;
     const completionRate = 92.4; // Static for now unless we track drops
-    
+
     // Role chart
     const rolesData: Record<string, number> = {};
     history.forEach(h => {
@@ -1036,7 +1039,7 @@ app.get('/admin/analytics', requireAdmin, async (req, res) => {
     });
     const rolesLabels = Object.keys(rolesData);
     const rolesCounts = Object.values(rolesData);
-    
+
     // Scores chart
     const scoreSum: Record<string, number> = {};
     const scoreCount: Record<string, number> = {};
@@ -1045,7 +1048,7 @@ app.get('/admin/analytics', requireAdmin, async (req, res) => {
       scoreCount[h.role] = (scoreCount[h.role] || 0) + 1;
     });
     const avgScores = rolesLabels.map(r => Math.round(scoreSum[r] / scoreCount[r]));
-    
+
     res.render('admin/analytics.html', {
       active_page: 'admin_analytics',
       page_title: 'Analytics',
@@ -1116,7 +1119,7 @@ app.get('/admin/ai-settings', requireAdmin, (req, res) => {
 app.post('/admin/ai-settings/save', requireAdmin, express.urlencoded({ extended: true }), async (req, res) => {
   try {
     const { groq_model, temperature, max_tokens } = req.body;
-    
+
     let updateData: any = {};
     if (groq_model) updateData.groq_model = groq_model;
     if (temperature) updateData.temperature = parseFloat(temperature);
@@ -1127,7 +1130,7 @@ app.post('/admin/ai-settings/save', requireAdmin, express.urlencoded({ extended:
       updateData,
       { upsert: true }
     );
-    
+
     res.redirect('/admin/ai-settings');
   } catch (err) {
     console.error('[AI SETTINGS] Error saving settings:', err);
@@ -1178,7 +1181,7 @@ app.get('/admin/settings', requireAdmin, (req, res) => {
   });
 });
 
-const logoUpload = multer({ 
+const logoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 } // 2 MB max
 });
@@ -1186,7 +1189,7 @@ const logoUpload = multer({
 app.post('/admin/settings/save', requireAdmin, logoUpload.single('logo_file'), async (req, res) => {
   try {
     const { platform_name, maintenance_mode } = req.body;
-    
+
     let updateData: any = {};
     if (platform_name) updateData.platform_name = platform_name;
     updateData.maintenance_mode = maintenance_mode === 'true';
@@ -1203,7 +1206,7 @@ app.post('/admin/settings/save', requireAdmin, logoUpload.single('logo_file'), a
       updateData,
       { upsert: true }
     );
-    
+
     res.redirect('/admin/settings');
   } catch (err) {
     console.error('[SETTINGS] Error saving settings:', err);
@@ -1228,7 +1231,7 @@ app.get('/admin/settings/remove-logo', requireAdmin, async (req, res) => {
 app.post('/contact', express.urlencoded({ extended: true }), async (req, res) => {
   const { name, email, message } = req.body;
   console.log(`[CONTACT RECEIVED] Name: ${name}, Email: ${email}, Msg: ${message}`);
-  
+
   try {
     await FeedbackModel.create({
       id: `fb-${Date.now()}`,
@@ -1241,7 +1244,7 @@ app.post('/contact', express.urlencoded({ extended: true }), async (req, res) =>
   } catch (err) {
     console.error('[CONTACT] Failed to save feedback:', err);
   }
-  
+
   res.redirect('/?contact_success=1#contact');
 });
 
@@ -1283,15 +1286,15 @@ app.get('/api/student/generate-study-plan', requireStudent, async (req, res) => 
     if (!history || history.length === 0) {
       return res.status(400).json({ error: "No interview history found to generate a study plan." });
     }
-    
+
     let allWeaknesses: string[] = [];
     history.forEach(h => {
       if (h.details && h.details.weaknesses) allWeaknesses.push(...h.details.weaknesses);
       if (h.details && h.details.lacking) allWeaknesses.push(...h.details.lacking);
     });
-    
+
     const uniqueWeaknesses = [...new Set(allWeaknesses)].slice(0, 15).join(', ') || "General technical concepts";
-    
+
     // Ask Groq to generate a 7-day plan
     let planData;
     try {
@@ -1308,13 +1311,13 @@ app.get('/api/student/generate-study-plan', requireStudent, async (req, res) => 
         ]
       };
     }
-    
+
     // Convert to CSV
     let csv = "Day,Topic,Concept to Review,Action Item\n";
     planData.plan.forEach((p: any) => {
       csv += `${p.day},"${p.topic}","${p.concept}","${p.action}"\n`;
     });
-    
+
     res.send(csv);
   } catch (err) {
     console.error(err);
@@ -1329,15 +1332,15 @@ app.get('/api/student/generate-portfolio', requireStudent, async (req, res) => {
     if (!history || history.length === 0) {
       return res.status(400).json({ error: "No interviews found." });
     }
-    
+
     const topInterviews = history.filter(h => h.score >= 70).sort((a, b) => b.score - a.score).slice(0, 3);
     if (topInterviews.length === 0) {
       return res.status(400).json({ error: "Need at least one interview with score >= 70 to generate a portfolio." });
     }
-    
+
     const roles = [...new Set(topInterviews.map(h => h.role))].join(', ');
     const avgScore = Math.round(topInterviews.reduce((a, b) => a + b.score, 0) / topInterviews.length);
-    
+
     let html = `
       <h1 style="color: #4f46e5;">Proof of Skill: Technical Portfolio</h1>
       <p><strong>Candidate:</strong> ${res.locals.user.name}</p>
@@ -1346,7 +1349,7 @@ app.get('/api/student/generate-portfolio', requireStudent, async (req, res) => {
       <hr/>
       <h2>Verified Competencies</h2>
     `;
-    
+
     topInterviews.forEach(attempt => {
       html += `
         <div style="margin-bottom: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 5px;">
@@ -1359,9 +1362,9 @@ app.get('/api/student/generate-portfolio', requireStudent, async (req, res) => {
         </div>
       `;
     });
-    
+
     html += `<p style="font-size: 12px; color: #666; margin-top: 30px;"><em>Generated automatically by AI Mock Interview Platform</em></p>`;
-    
+
     res.send(html);
   } catch (err) {
     console.error(err);
@@ -1400,7 +1403,7 @@ async function getWorkingGroqModel(): Promise<string> {
     if (res.ok) {
       const data = await res.json();
       const available: string[] = (data.data || []).map((m: any) => m.id);
-      
+
       // Find first preferred model that is available
       for (const pref of GROQ_PREFERRED_MODELS) {
         if (available.includes(pref)) {
@@ -1409,14 +1412,14 @@ async function getWorkingGroqModel(): Promise<string> {
           return cachedWorkingModel;
         }
       }
-      
+
       // Otherwise, filter for any valid chat-completion model (exclude whisper, guard, vision, tts, audio, embed)
-      const validChatModel = available.find((id: string) => 
-        !id.includes('whisper') && 
-        !id.includes('guard') && 
-        !id.includes('vision') && 
-        !id.includes('orpheus') && 
-        !id.includes('tts') && 
+      const validChatModel = available.find((id: string) =>
+        !id.includes('whisper') &&
+        !id.includes('guard') &&
+        !id.includes('vision') &&
+        !id.includes('orpheus') &&
+        !id.includes('tts') &&
         !id.includes('embed') &&
         !id.includes('safeguard')
       );
@@ -1434,7 +1437,7 @@ async function getWorkingGroqModel(): Promise<string> {
   return cachedWorkingModel;
 }
 
-async function callGroqAPI(messages: {role: string; content: string}[], maxTokens = 1500): Promise<any> {
+async function callGroqAPI(messages: { role: string; content: string }[], maxTokens = 1500): Promise<any> {
   if (!GROQ_API_KEY) {
     throw new Error('Groq API key not configured');
   }
@@ -1486,10 +1489,10 @@ async function callGroqAPI(messages: {role: string; content: string}[], maxToken
     fs.writeFileSync('groq_error.log', 'Empty response from Groq');
     throw new Error('Empty response from Groq');
   }
-  
+
   // Clean markdown json ticks if present
   content = content.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-  
+
   try {
     return JSON.parse(content);
   } catch (parseError: any) {
@@ -1594,7 +1597,7 @@ CRITICAL RULES:
     console.error('[GROQ] Question generation failed, using database fallback:', err);
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@crackai.com';
     const adminFilter = { uploaded_by: { $in: [null, undefined, adminEmail] } };
-    
+
     let qs = await QuestionModel.find({ role, difficulty, ...adminFilter });
     if (qs.length === 0) {
       qs = await QuestionModel.find({ role, ...adminFilter });
@@ -1605,7 +1608,7 @@ CRITICAL RULES:
     const fallback = Array.from(new Set(qs.map(q => q.text)))
       .sort(() => 0.5 - Math.random())
       .slice(0, count);
-    
+
     const genericPrompts = [
       `Explain key principles and best practices for ${role} at a ${difficulty} level.`,
       `Describe a challenging scenario in ${role} and how you would approach it.`,
@@ -1726,8 +1729,8 @@ async function comprehensiveAssessment(
   perQuestionFeedback: any[]
 ): Promise<any> {
   try {
-    const qaPairs = questionsArr.map((q, i) => 
-      `Q${i+1}: ${q}\nA${i+1}: ${answersArr[i] || '(No answer)'}`
+    const qaPairs = questionsArr.map((q, i) =>
+      `Q${i + 1}: ${q}\nA${i + 1}: ${answersArr[i] || '(No answer)'}`
     ).join('\n\n');
 
     return await callGroqAPI([
@@ -1772,7 +1775,7 @@ Return JSON:
     // Build from per-question feedback
     const scores = perQuestionFeedback.map(f => f.score || 50);
     const avgScore = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-    
+
     return {
       score: avgScore,
       strengths: ['Completed all questions in the interview.', `Demonstrated interest in ${role} concepts.`],
@@ -1862,7 +1865,7 @@ app.post('/student/practice/session', requireStudent, async (req, res) => {
 
     const shuffled = [...matchedQs].sort(() => 0.5 - Math.random());
     const selected = shuffled.slice(0, count);
-    
+
     const selectedTexts = selected.map(q => q.text);
     const selectedIdeals = selected.map(q => q.ideal);
 
@@ -2022,7 +2025,7 @@ app.post('/api/ai-interview/followup', requireStudent, async (req, res) => {
 // AJAX — Evaluate single answer
 app.post('/api/ai-interview/evaluate', requireStudent, async (req, res) => {
   const { question, answer, role, difficulty, experience, company, style } = req.body;
-  
+
   try {
     const feedback = await evaluateSingleAnswer(
       question || '',
@@ -2050,7 +2053,7 @@ app.post('/api/ai-interview/evaluate', requireStudent, async (req, res) => {
 app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
   try {
     const { role, difficulty, experience, company, style, num_questions, questions: questionsStr, answers: answersStr, feedback_history: feedbackStr } = req.body;
-    
+
     const safeParse = (val: any, fallback: any = []) => {
       if (Array.isArray(val)) return val;
       if (typeof val !== 'string') return fallback;
@@ -2165,14 +2168,14 @@ app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
 
 // Memory storage for file uploads.
 // Note: On Vercel serverless, the hard limit is 4.5MB. Locally this supports up to 100MB.
-const upload = multer({ 
+const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 100 * 1024 * 1024 } // 100 MB max
 });
 function autoCategorizeQuestion(text: string, ideal: string = ''): { role: string, difficulty: string } {
   const lower = (text + ' ' + ideal).toLowerCase();
   let role = 'Software';
-  
+
   // Data Science keywords check FIRST and comprehensively
   if (lower.match(/\b(data|machine learning|deep learning|neural|neural network|model|regression|sql|database|ai|analytics|regularization|predict|predictor|variance|overfit|dimension|dimensionality|time series|relu|activation function|dataset|cluster|classification|nlp|algorithm|statistics|probability|feature|accuracy|precision|recall|f1|tensor|math|matrix|cleaning|processing|visualization|pandas|numpy|scipy|scikit|matplotlib|xgboost|gradient|boosting)\b/)) {
     role = 'Data Science';
@@ -2200,10 +2203,10 @@ function autoCategorizeQuestion(text: string, ideal: string = ''): { role: strin
 
 app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), async (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
-  
+
   const file = req.file;
   const ext = path.extname(file.originalname).toLowerCase();
-  
+
   try {
     const uploadId = `upload-${Date.now()}`;
     const tempQs: Question[] = [];
@@ -2211,7 +2214,7 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
     if (ext === '.csv') {
       const csvContent = file.buffer.toString('utf-8');
       const cleanContent = csvContent.replace(/^\uFEFF/, '').trim();
-      
+
       // Full CSV Parser supporting multiline fields in quotes, tab/semicolon/comma delimiters
       const parseCSV = (content: string) => {
         if (!content) return [];
@@ -2264,11 +2267,11 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
 
       if (rows.length > 0) {
         const firstRowLower = rows[0].map(c => c.toLowerCase().replace(/^"|"$/g, '').trim());
-        
+
         // Smart Header Identification: Exclude number/ID columns from being picked as question text
         const isIndexOrNumberHeader = (h: string) => {
           return /^(question[\s_]*no|question[\s_]*number|q[\s_]*no|q[\s_]*#|sr[\s_]*no|s[\s_]*no|serial|id|#|num|number|index)$/i.test(h.trim()) ||
-                 h.includes('number') || h.includes('_id') || h === 'id' || h === 'no' || h === '#';
+            h.includes('number') || h.includes('_id') || h === 'id' || h === 'no' || h === '#';
         };
 
         // 1. First priority: Exact match for question text columns (excluding number/ID columns)
@@ -2374,36 +2377,36 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
           }
         }
       }
-      
+
       console.log(`[CSV] Parsed ${rows.length} rows, extracted ${tempQs.length} questions`);
       if (rows.length > 0) {
         console.log(`[CSV] First row (header?):`, JSON.stringify(rows[0]));
         if (rows.length > 1) console.log(`[CSV] Second row (data?):`, JSON.stringify(rows[1]));
       }
-      
+
       pendingUploads.set(uploadId, tempQs);
-      return res.json({ 
-        type: 'draft', 
+      return res.json({
+        type: 'draft',
         uploadId: uploadId,
         filename: file.originalname,
         message: `Parsed ${tempQs.length} questions from CSV. Please review the first 50 below.`,
         drafts: tempQs.slice(0, 50),
         total: tempQs.length
       });
-    } 
+    }
     else if (ext === '.json') {
       let objBuffer = '';
       let braceCount = 0;
       let inString = false;
       let escapeNext = false;
-      
+
       // Simulate stream from buffer for compatibility with our JSON parser
       const streamChunks = [file.buffer.toString('utf-8')];
-      
+
       for (const chunk of streamChunks) {
         for (let i = 0; i < chunk.length; i++) {
           const char = chunk[i];
-          
+
           if (escapeNext) {
             escapeNext = false;
             if (braceCount > 0) objBuffer += char;
@@ -2419,7 +2422,7 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
             if (braceCount > 0) objBuffer += char;
             continue;
           }
-          
+
           if (!inString) {
             if (char === '{') {
               braceCount++;
@@ -2440,7 +2443,7 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
                     const autoCat = autoCategorizeQuestion(String(item.question), answerText);
                     const rawRole = item.role || item.category;
                     const rawDiff = item.difficulty;
-                    
+
                     const finalRole = (rawRole && rawRole !== 'Software') ? rawRole : autoCat.role;
                     const finalDiff = (rawDiff && rawDiff !== 'Medium' && ['Easy', 'Medium', 'Hard'].includes(rawDiff)) ? String(rawDiff) : autoCat.difficulty;
 
@@ -2452,12 +2455,12 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
                       ideal: answerText,
                     });
                   }
-                } catch(e) {
+                } catch (e) {
                   // ignore malformed blocks
                 }
-                
+
                 objBuffer = '';
-                
+
                 // Hard limit to prevent server memory exhaustion (100k questions = ~50MB RAM)
                 if (tempQs.length >= 100000) {
                   break;
@@ -2466,21 +2469,21 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
               }
             }
           }
-          
+
           if (braceCount > 0) {
             objBuffer += char;
             // Failsafe: if the outer JSON is a single 1GB object rather than an array, break to prevent OOM
-            if (objBuffer.length > 10 * 1024 * 1024) { 
-               break;
+            if (objBuffer.length > 10 * 1024 * 1024) {
+              break;
             }
           }
         }
         if (tempQs.length >= 100000) break;
       }
-      
+
       pendingUploads.set(uploadId, tempQs);
-      return res.json({ 
-        type: 'draft', 
+      return res.json({
+        type: 'draft',
         uploadId: uploadId,
         filename: file.originalname,
         message: `Parsed ${tempQs.length} questions from JSON. Please review the first 50 below.`,
@@ -2491,18 +2494,18 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
     else if (ext === '.pdf') {
       // Parse PDF
       const dataBuffer = file.buffer;
-      
+
       const parser = new PDFParse({ data: dataBuffer });
       const data = await parser.getText();
       let text = data.text;
-      
+
       // Aggressively clean up PDF pagination artifacts (like "-- 7 of 82 --", "Page 7", or standalone numbers)
       // This will strip any entire line that contains "number of number" to catch weird formatting
       text = text.replace(/[^\n]*\b\d+\s*of\s*\d+\b[^\n]*/gi, '');
       text = text.replace(/(?:^|\n)\s*Page\s*\d+\s*(?:\n|$)/gi, '\n');
-      text = text.replace(/(?:^|\n)\s*\d+\s*(?:\n|$)/g, '\n'); 
+      text = text.replace(/(?:^|\n)\s*\d+\s*(?:\n|$)/g, '\n');
       text = text.replace(/(?:^|\n)\s*[-_–—]+\s*(?:\n|$)/g, '\n');
-      
+
       // Strategy: Find all numbered question headings ("1. ...", "2. ...", "Q1. ...") 
       // and split the text into blocks. Each block = one Q&A pair.
       const headingRegex = /(?:^|\n)\s*(?:(?:Q(?:uestion)?\s*)?\d+\s*[.):]\s*)/gi;
@@ -2511,23 +2514,23 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
       while ((m = headingRegex.exec(text)) !== null) {
         headingMatches.push({ index: m.index, length: m[0].length });
       }
-      
+
       const drafts: any[] = [];
-      
+
       if (headingMatches.length >= 2) {
         // We have structured numbered questions
         for (let i = 0; i < headingMatches.length; i++) {
           const start = headingMatches[i].index + headingMatches[i].length;
           const end = (i + 1 < headingMatches.length) ? headingMatches[i + 1].index : text.length;
           const block = text.substring(start, end).trim();
-          
+
           if (block.length < 10) continue;
-          
+
           // The first line (up to the first ? or first \n) is the question title.
           // Everything after that is the answer/ideal.
           let qText = '';
           let aText = '';
-          
+
           // Try splitting at first '?' 
           const qMarkIdx = block.indexOf('?');
           if (qMarkIdx !== -1 && qMarkIdx < 300) {
@@ -2544,10 +2547,10 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
               aText = block.length > 200 ? block.substring(200).trim() : '';
             }
           }
-          
+
           // Clean leading punctuation/whitespace
           qText = qText.replace(/^[\s,.)-]+/, '').trim();
-          
+
           if (qText.length > 5) {
             const autoCat = autoCategorizeQuestion(qText, aText);
             drafts.push({
@@ -2565,7 +2568,7 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
           const qMarkIdx = para.indexOf('?');
           let qText = '';
           let aText = '';
-          
+
           if (qMarkIdx !== -1 && qMarkIdx < 300) {
             qText = para.substring(0, qMarkIdx + 1).trim();
             aText = para.substring(qMarkIdx + 1).trim();
@@ -2578,9 +2581,9 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
               continue; // Skip paragraphs with no clear question
             }
           }
-          
+
           qText = qText.replace(/^[\s,.)-]+/, '').replace(/^\d+[.):]\s*/, '').trim();
-          
+
           if (qText.length > 5) {
             const autoCat = autoCategorizeQuestion(qText, aText);
             drafts.push({
@@ -2592,11 +2595,11 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
           }
         }
       }
-      
+
       console.log(`[PDF] Extracted ${drafts.length} questions from PDF`);
 
-      return res.json({ 
-        type: 'draft', 
+      return res.json({
+        type: 'draft',
         message: `PDF parsed. Extracted ${drafts.length} questions. Please review the drafted questions.`,
         drafts: drafts
       });
@@ -2617,11 +2620,11 @@ app.post('/student/datasets/upload', requireAuth, upload.single('dataset'), asyn
 
 app.post('/student/datasets/approve-draft', requireAuth, express.json({ limit: '50mb' }), async (req, res) => {
   const { drafts, uploadId, filename } = req.body;
-  
+
   try {
     if (uploadId && pendingUploads.has(uploadId)) {
       const qs = pendingUploads.get(uploadId) || [];
-      
+
       const datasetId = `dataset-${Date.now()}`;
       await UploadedDatasetModel.create({
         id: datasetId,
@@ -2645,15 +2648,15 @@ app.post('/student/datasets/approve-draft', requireAuth, express.json({ limit: '
       pendingUploads.delete(uploadId);
       return res.json({ message: `Successfully saved ${qs.length} questions from ${filename || 'dataset'}.` });
     }
-    
+
     if (!drafts || !Array.isArray(drafts)) {
       return res.status(400).json({ message: 'Invalid draft data' });
     }
-    
+
     const datasetId = `dataset-pdf-${Date.now()}`;
-    
+
     const validDrafts = drafts.filter((draft: any) => draft.text && draft.text.length > 10);
-    
+
     await UploadedDatasetModel.create({
       id: datasetId,
       filename: filename || 'PDF Dataset',
@@ -2674,7 +2677,7 @@ app.post('/student/datasets/approve-draft', requireAuth, express.json({ limit: '
     if (docs.length > 0) {
       await QuestionModel.insertMany(docs);
     }
-    
+
     return res.json({ message: `Successfully saved ${docs.length} questions from PDF.` });
   } catch (err) {
     console.error(err);
