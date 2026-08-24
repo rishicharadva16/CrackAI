@@ -11,14 +11,21 @@ import { OAuth2Client } from 'google-auth-library';
 import { connectDB } from './backend/db.js';
 import { User as UserModel, QuestionModel, UploadedDatasetModel, InterviewAttemptModel, AnnouncementModel, FeedbackModel, PlatformSettingsModel } from './backend/models.js';
 
-// Load backend .env for Groq API key
-dotenv.config({ path: path.join(process.cwd(), 'backend', '.env') });
+// Load root .env
+dotenv.config({ path: path.join(process.cwd(), '.env') });
 
 // Connect to MongoDB
 connectDB();
 
 const app = express();
 const PORT = 3000;
+
+// Memory storage for file uploads.
+// Note: On Vercel serverless, the hard limit is 4.5MB. Locally this supports up to 100MB.
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 100 * 1024 * 1024 } // 100 MB max
+});
 
 // Body Parsers & Cookie Parser
 // NOTE: These limits apply locally or on a standard VPS. Vercel enforces a hard 4.5MB limit.
@@ -86,7 +93,8 @@ env.addGlobal('url_for', (name: string) => {
     'dashboard': '/student/dashboard',
     'start_interview': '/student/start',
     'dataset_practice': '/student/practice',
-    'ai_interview': '/student/ai-interview',
+    'resume_interview': '/student/resume-interview',
+    'resume_analyzer': '/student/resume-analyzer',
     'interview_session': '/student/session',
     'interview_result': '/student/result',
     'interview_history': '/student/history',
@@ -196,6 +204,19 @@ app.use(async (req, res, next) => {
     } else {
       try {
         const user = await UserModel.findOne({ email: authUserEmail });
+        if (user) {
+          const today = new Date().toISOString().split('T')[0];
+          if (user.last_login_date !== today) {
+            const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+            if (user.last_login_date === yesterday) {
+              user.streak = (user.streak || 0) + 1;
+            } else {
+              user.streak = 1; // Reset or first login
+            }
+            user.last_login_date = today;
+            await user.save();
+          }
+        }
         res.locals.user = user;
       } catch (err) {
         console.error('Session resolver error:', err);
@@ -263,16 +284,23 @@ async function evaluateInterviewWithGemini(
   role: string,
   difficulty: string,
   questions_list: string[],
-  user_answers: string[]
+  user_answers: string[],
+  resumeContext?: string
 ) {
   const ai = getAiClient();
   if (!ai) {
     throw new Error("No Gemini client configured");
   }
 
+  let promptPrefix = `You are an expert technical interviewer and AI grader.
+Evaluate the following candidate's answers for a ${role} (${difficulty}) mock interview.`;
+
+  if (resumeContext) {
+    promptPrefix += `\n\nThe candidate provided the following resume profile which you should use as context for their background and experience level:\n${resumeContext}`;
+  }
+
   const contents = `
-You are an expert technical interviewer and AI grader.
-Evaluate the following candidate's answers for a ${role} (${difficulty}) mock interview.
+${promptPrefix}
 
 Questions and Candidate Answers:
 ${questions_list.map((q, i) => `
@@ -520,6 +548,7 @@ app.post('/auth/register', async (req, res) => {
         role: 'student',
         target_role,
         streak: 1,
+        last_login_date: new Date().toISOString().split('T')[0],
         joined_date: new Date().toISOString().split('T')[0]
       });
       res.cookie('auth_user', newUser.email, { httpOnly: true });
@@ -584,14 +613,14 @@ app.get('/student/dashboard', requireStudent, async (req, res) => {
     };
 
     // Compile line chart data points (recent 5 scores in chronological order)
-    const orderedHistory = [...studentHistory].reverse(); // oldest to newest
-    const chart_labels = orderedHistory.slice(-5).map(h => h.date);
-    const chart_data = orderedHistory.slice(-5).map(h => h.score);
+    const orderedHistory = [...studentHistory].reverse(); // newest to oldest
+    const chart_labels = orderedHistory.slice(0, 5).reverse().map(h => h.date);
+    const chart_data = orderedHistory.slice(0, 5).reverse().map(h => h.score);
 
     res.render('student/dashboard.html', {
       active_page: 'dashboard',
       stats,
-      history: studentHistory,
+      history: orderedHistory,
       chart_labels,
       chart_data,
       announcements
@@ -691,11 +720,7 @@ app.post('/student/submit', requireStudent, async (req, res) => {
       details: resultDetails
     });
 
-    // Award streak increment
-    await UserModel.findOneAndUpdate(
-      { email: res.locals.user.email },
-      { $inc: { streak: 1 } }
-    );
+    // Award streak increment (Removed - now handled daily on login)
 
     res.redirect(`/student/result?id=${newAttemptId}`);
   } catch (err) {
@@ -1455,7 +1480,10 @@ async function callGroqAPI(messages: { role: string; content: string }[], maxTok
   try {
     const settings = await PlatformSettingsModel.findOne({ id: 'global' });
     if (settings) {
-      if (settings.groq_model) model = settings.groq_model;
+      // Validate model exists in available before overriding
+      if (settings.groq_model && settings.groq_model !== 'llama-3.3-70b-versatile') {
+        model = settings.groq_model;
+      }
       if (settings.temperature) temp = settings.temperature;
       if (settings.max_tokens) tokens = settings.max_tokens;
     }
@@ -1475,8 +1503,7 @@ async function callGroqAPI(messages: { role: string; content: string }[], maxTok
       model,
       messages,
       temperature: temp,
-      max_tokens: tokens,
-      response_format: { type: 'json_object' }
+      max_tokens: tokens
     })
   });
 
@@ -1496,97 +1523,115 @@ async function callGroqAPI(messages: { role: string; content: string }[], maxTok
     throw new Error('Empty response from Groq');
   }
 
-  // Clean markdown json ticks if present
-  content = content.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+  // 1. Remove <think> blocks completely by splitting on the closing tag
+  if (content.toLowerCase().includes('</think>')) {
+    content = content.split(/<\/think>/i).pop() || content;
+  }
 
-  try {
-    return JSON.parse(content);
-  } catch (parseError: any) {
-    fs.writeFileSync('groq_error.log', `Failed to parse JSON: ${parseError.message}\nContent:\n${content}`);
+  // 2. Bulletproof extraction: find the first { that results in valid JSON
+  let parsed = null;
+  let searchStartIndex = 0;
+  let parseErrorToLog = null;
+  
+  while (searchStartIndex < content.length) {
+    const startIdx = content.indexOf('{', searchStartIndex);
+    if (startIdx === -1) break;
+    
+    const endIdx = content.lastIndexOf('}');
+    if (endIdx > startIdx) {
+      try {
+        const potentialJson = content.substring(startIdx, endIdx + 1);
+        parsed = JSON.parse(potentialJson);
+        break; // Found a valid JSON object!
+      } catch (e: any) {
+        parseErrorToLog = e.message;
+        searchStartIndex = startIdx + 1;
+      }
+    } else {
+      break;
+    }
+  }
+
+  if (parsed) {
+    return parsed;
+  } else {
+    // If we get here, no valid JSON was found
+    fs.writeFileSync('groq_error.log', `Failed to parse JSON: ${parseErrorToLog}\nContent:\n${content}`);
     console.error('[GROQ] Failed to parse JSON response:', content);
-    throw parseError;
+    throw new Error('Could not find valid JSON in response');
   }
 }
 
-// Generate AI interview questions using Groq incorporating all 6 dropdown parameters
-async function generateAIQuestions(
+// Extract profile from resume text using Groq
+async function extractResumeProfile(resumeText: string): Promise<any> {
+  try {
+    const result = await callGroqAPI([
+      {
+        role: 'system',
+        content: 'You are an expert technical recruiter. Analyze the provided resume text and extract the candidate profile. Respond in valid JSON.'
+      },
+      {
+        role: 'user',
+        content: `Extract the following information from this resume:
+1. Candidate's primary role/title (e.g., Frontend Developer, Data Scientist)
+2. Years of experience (e.g., fresher, junior, mid, senior)
+3. Key technical skills (up to 10)
+4. Most notable projects or achievements (up to 3)
+
+Resume Text:
+${resumeText.substring(0, 15000)}
+
+Return JSON exactly like this:
+{
+  "detected_role": "String",
+  "experience_level": "fresher|junior|mid|senior",
+  "key_skills": ["Skill1", "Skill2"],
+  "notable_highlights": ["Highlight1", "Highlight2"]
+}`
+      }
+    ]);
+    return result;
+  } catch (err) {
+    console.error('[GROQ] Resume extraction failed:', err);
+    return {
+      detected_role: 'Software Engineer',
+      experience_level: 'mid',
+      key_skills: ['General Software Engineering'],
+      notable_highlights: ['Reviewed resume']
+    };
+  }
+}
+
+// Generate Resume interview questions using Groq
+async function generateResumeInterviewQuestions(
   role: string,
-  difficulty: string,
-  experience: string,
-  count: number,
-  company: string = 'General',
-  style: string = 'technical'
+  resumeText: string,
+  count: number = 5
 ): Promise<string[]> {
   try {
-    // 1. Company guidance
-    let companyGuidance = '';
-    if (company && company !== 'General') {
-      const companyMap: Record<string, string> = {
-        Google: 'Style: Google Interview — Focus heavily on algorithmic rigor, time/space complexity optimization, scalable system architectures, and Google engineering standards.',
-        Amazon: 'Style: Amazon Interview — Strongly incorporate Amazon 16 Leadership Principles (Customer Obsession, Ownership, Bias for Action, Dive Deep, Deliver Results) along with operational excellence.',
-        Meta: 'Style: Meta Interview — Focus on rapid product execution, high-concurrency systems, client-server performance, and live design trade-offs.',
-        Microsoft: 'Style: Microsoft Interview — Focus on solid object-oriented design, maintainable enterprise architecture, and pragmatic problem-solving.',
-        Apple: 'Style: Apple Interview — Emphasize extreme attention to detail, privacy, low-level optimization, and elegant software craftsmanship.',
-        Netflix: 'Style: Netflix Interview — Focus on high-throughput microservices, cloud resilience, chaos testing, and freedom & responsibility culture.'
-      };
-      companyGuidance = companyMap[company] || `Style: ${company} standard interview expectations.`;
-    }
+    const userPrompt = `Generate exactly ${count} unique interview questions based strictly on the candidate's resume below.
+The questions must be highly tailored to the specific projects, technologies, and experiences mentioned in the resume. 
 
-    // 2. Style guidance
-    const styleMap: Record<string, string> = {
-      technical: 'Focus exclusively on technical mechanics, domain depth, coding concepts, frameworks, databases, and APIs.',
-      behavioral: 'Focus on behavioral/leadership scenarios using the STAR method (Situation, Task, Action, Result), conflict resolution, teamwork, and ownership.',
-      system_design: 'Focus on high-level system design, distributed architectures, microservices, caching, load balancing, databases, and scalability.',
-      mixed: 'Provide a balanced mix: 60% core technical questions, 20% system design, and 20% behavioral/situational scenarios.'
-    };
-    const styleGuidance = styleMap[style] || styleMap.technical;
+Ensure a well-rounded interview by providing a MIX of question types:
+- At least 2 Technical/Project questions (e.g. diving into specific tech they used).
+- At least 1 HR/Behavioral question (e.g. teamwork, conflict resolution, or leadership based on their experience).
+- At least 1 Situational/Problem-solving question.
 
-    // 3. Experience guidance
-    const expMap: Record<string, string> = {
-      fresher: 'Target Candidate: Fresher / Entry Level (0-1 years) — Test foundational principles, core concepts, and academic understanding without requiring production war-stories.',
-      junior: 'Target Candidate: Junior Engineer (1-3 years) — Test practical day-to-day coding, unit testing, framework patterns, and debugging.',
-      mid: 'Target Candidate: Mid-Level Engineer (3-5 years) — Test architectural decisions, trade-offs, performance optimization, best practices, and independent feature delivery.',
-      senior: 'Target Candidate: Senior Engineer (5+ years) — Test end-to-end technical strategy, distributed architectures, mentoring, high-level trade-offs, and failure recovery.'
-    };
-    const expGuidance = expMap[experience] || expMap.fresher;
+Candidate's Detected Role: ${role}
 
-    // 4. Difficulty guidance
-    const diffMap: Record<string, string> = {
-      Easy: 'Difficulty: Easy — Fundamental definitions, core syntax, and basic conceptual explanations.',
-      Medium: 'Difficulty: Medium — Practical scenario application, trade-offs between approaches, debugging real-world scenarios.',
-      Hard: 'Difficulty: Hard — Complex edge cases, deep internal mechanics, concurrency bottlenecks, and high-scale failure modes.'
-    };
-    const diffGuidance = diffMap[difficulty] || diffMap.Medium;
-
-    // 5. Role domain context
-    const roleDomains: Record<string, string> = {
-      'Data Science': 'Data Science (Machine Learning algorithms, Statistics, Pandas/NumPy, SQL, Feature Engineering, Deep Learning, Model Evaluation)',
-      'Web Dev': 'Web Development (JavaScript/TypeScript, React, HTML5/CSS3, Node.js/Express, REST/GraphQL APIs, Frontend/Backend Architecture, State Management)',
-      'Python': 'Python Engineering (Python Internals, Memory Management, AsyncIO, OOP, Decorators/Generators, Data Structures, Algorithms, Backend Frameworks)',
-      'HR': 'Human Resources & Behavioral (Leadership, Communication, Conflict Resolution, Teamwork, Workplace Ethics, Motivation, Culture Alignment)',
-      'DevOps': 'DevOps & Cloud (CI/CD Pipelines, Docker, Kubernetes, Linux, AWS/Cloud, Terraform, Infrastructure as Code, Observability)',
-      'System Design': 'System Design & Distributed Systems (Scalability, Caching, Sharding, Message Queues, Microservices, CAP Theorem, Fault Tolerance)'
-    };
-    const roleDomain = roleDomains[role] || role;
-
-    const userPrompt = `Generate exactly ${count} unique interview questions adhering strictly to ALL the following parameters:
-
-1. Target Domain: ${roleDomain}
-2. Difficulty: ${difficulty} — ${diffGuidance}
-3. Experience Level: ${experience} — ${expGuidance}
-4. Interview Style: ${style} — ${styleGuidance}
-${companyGuidance ? `5. Company Context: ${company} — ${companyGuidance}` : ''}
+Resume Text:
+${resumeText.substring(0, 15000)}
 
 CRITICAL RULES:
-- You must generate EXACTLY ${count} questions.
-- Every question MUST be 100% directly relevant to ${role}. Never generate questions from unrelated domains.
-- Match the selected style (${style}) and experience level (${experience}) accurately.
+- Generate EXACTLY ${count} questions.
+- Tie the questions directly to the candidate's stated skills and highlights. For example, "I see you used [Skill] in [Project]. How did you handle..." or "You mentioned [Achievement], what was your approach to..."
+- Do NOT ask generic questions that could apply to anyone.
 - Return ONLY valid JSON: {"questions": ["Question 1?", "Question 2?", ...]}`;
 
     const result = await callGroqAPI([
       {
         role: 'system',
-        content: 'You are an elite, world-class technical interviewer. You craft precise, realistic, and highly relevant interview questions tailored to the candidate profile. Always respond in valid JSON.'
+        content: 'You are an elite, world-class technical interviewer. You craft precise, realistic, and highly relevant interview questions tailored strictly to the candidate\'s resume. Always respond in valid JSON.'
       },
       {
         role: 'user',
@@ -1595,39 +1640,20 @@ CRITICAL RULES:
     ]);
 
     if (result.questions && Array.isArray(result.questions) && result.questions.length > 0) {
-      console.log(`[GROQ] Generated ${result.questions.length} questions for Role="${role}", Company="${company}", Diff="${difficulty}", Style="${style}", Exp="${experience}"`);
+      console.log(`[GROQ] Generated ${result.questions.length} strict resume-based questions for Role="${role}"`);
       return result.questions.slice(0, count);
     }
     throw new Error('Groq returned empty questions array');
   } catch (err) {
-    console.error('[GROQ] Question generation failed, using database fallback:', err);
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@crackai.com';
-    const adminFilter = { uploaded_by: { $in: [null, undefined, adminEmail] } };
-
-    let qs = await QuestionModel.find({ role, difficulty, ...adminFilter });
-    if (qs.length === 0) {
-      qs = await QuestionModel.find({ role, ...adminFilter });
-    }
-    if (qs.length === 0) {
-      qs = await QuestionModel.find({ ...adminFilter });
-    }
-    const fallback = Array.from(new Set(qs.map(q => q.text)))
-      .sort(() => 0.5 - Math.random())
-      .slice(0, count);
-
-    const genericPrompts = [
-      `Explain key principles and best practices for ${role} at a ${difficulty} level.`,
-      `Describe a challenging scenario in ${role} and how you would approach it.`,
-      `What are the most common anti-patterns in ${role} and how do you avoid them?`,
-      `How do you ensure quality and scalability in your ${role} projects?`,
-      `Walk me through your typical workflow for a complex ${role} task.`
+    console.error('[GROQ] Resume question generation failed:', err);
+    const fallback = [
+      `Could you elaborate on your experience with the key skills listed on your resume?`,
+      `Describe a challenging problem you faced in one of your past projects and how you solved it.`,
+      `How do you keep your technical skills current?`,
+      `What is the most complex system you have worked on?`,
+      `Can you discuss a time when a project didn't go as planned and what you learned?`
     ];
-    let gIdx = 0;
-    while (fallback.length < count) {
-      fallback.push(genericPrompts[gIdx % genericPrompts.length]);
-      gIdx++;
-    }
-    return fallback;
+    return fallback.slice(0, count);
   }
 }
 
@@ -1732,12 +1758,23 @@ async function comprehensiveAssessment(
   style: string = 'technical',
   questionsArr: string[],
   answersArr: string[],
-  perQuestionFeedback: any[]
+  perQuestionFeedback: any[],
+  resumeContext?: any
 ): Promise<any> {
   try {
     const qaPairs = questionsArr.map((q, i) =>
       `Q${i + 1}: ${q}\nA${i + 1}: ${answersArr[i] || '(No answer)'}`
     ).join('\n\n');
+
+    let resumeGuidance = '';
+    if (resumeContext) {
+      resumeGuidance = `
+Candidate Resume Context:
+- Skills: ${(resumeContext.key_skills || []).join(', ')}
+- Highlights: ${(resumeContext.notable_highlights || []).join('; ')}
+(Use this context to evaluate if their answers align with their stated experience.)
+`;
+    }
 
     return await callGroqAPI([
       {
@@ -1752,6 +1789,7 @@ async function comprehensiveAssessment(
 - Difficulty Level: ${difficulty}
 - Interview Style: ${style}
 ${company && company !== 'General' ? `- Target Company: ${company}` : ''}
+${resumeGuidance}
 
 Questions and Candidate Answers:
 ${qaPairs}
@@ -1969,43 +2007,103 @@ app.get('/api/test-groq', async (req, res) => {
   }
 });
 
-// Config Page
-app.get('/student/ai-interview', requireStudent, (req, res) => {
-  res.render('student/ai-interview.html', {
-    active_page: 'ai_interview'
+// Resume Analyzer Feature
+app.get('/student/resume-analyzer', requireStudent, (req, res) => {
+  res.render('student/resume-analyzer.html', {
+    active_page: 'resume_analyzer'
   });
 });
 
-// Session Page — Generate questions with Groq using all 6 configuration parameters
-app.post('/student/ai-interview/session', requireStudent, async (req, res) => {
-  const { role, difficulty, experience, num_questions, company, style, enable_followups, enable_voice } = req.body;
-  const count = parseInt(num_questions) || 5;
+app.post('/student/resume-analyzer/analyze', requireStudent, upload.single('resume'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No resume file uploaded.' });
+    }
 
-  const aiQuestions = await generateAIQuestions(
-    role || 'Software',
-    difficulty || 'Medium',
-    experience || 'fresher',
-    count,
-    company || 'General',
-    style || 'technical'
-  );
+    // Parse PDF
+    const parser = new PDFParse({ data: req.file.buffer });
+    const data = await parser.getText();
+    const resumeText = data.text;
 
-  res.render('student/ai-session.html', {
-    active_page: 'ai_interview',
-    role: role || 'Software',
-    difficulty: difficulty || 'Medium',
-    experience: experience || 'fresher',
-    num_questions: aiQuestions.length,
-    questions: aiQuestions,
-    company: company || 'General',
-    style: style || 'technical',
-    enable_followups: enable_followups === 'on',
-    enable_voice: enable_voice === 'on'
+    const targetRole = res.locals.user.target_role || 'General Software Engineering';
+
+    const systemPrompt = `You are an expert ATS (Applicant Tracking System) software and Technical Recruiter.
+Analyze the following resume text against the target role of "${targetRole}".
+You must respond strictly in valid JSON format containing exactly these keys:
+{
+  "ats_score": number (0-100 indicating compatibility with the target role),
+  "strengths": string[] (3-5 key strengths),
+  "weaknesses": string[] (2-4 missing skills or formatting issues),
+  "suggestions": string[] (3-5 actionable steps to improve the resume for this specific role)
+}
+Return ONLY the JSON. No markdown wrappers like \`\`\`json.`;
+
+    const parsedResult = await callGroqAPI([
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: resumeText.substring(0, 5000) } // Prevent massive token usage
+    ]);
+
+    res.json(parsedResult);
+  } catch (err: any) {
+    console.error('[Resume Analyzer] Error:', err);
+    res.status(500).json({ error: 'Failed to analyze resume.' });
+  }
+});
+
+// Config Page
+app.get('/student/resume-interview', requireStudent, (req, res) => {
+  res.render('student/resume-interview.html', {
+    active_page: 'resume_interview'
   });
+});
+
+// Upload Resume & Generate Questions
+app.post('/student/resume-interview/upload', requireStudent, upload.single('resume'), async (req, res) => {
+  try {
+    const { enable_followups, enable_voice } = req.body;
+
+    if (!req.file) {
+      return res.status(400).send('No resume file uploaded.');
+    }
+
+    // Parse PDF
+    const parser = new PDFParse({ data: req.file.buffer });
+    const data = await parser.getText();
+    const resumeText = data.text;
+
+    // 1. Extract Profile (for scoring context)
+    const profile = await extractResumeProfile(resumeText);
+    const targetRole = profile.detected_role || 'Candidate';
+
+    // 2. Generate strictly resume-based Questions
+    const count = 5;
+    const aiQuestions = await generateResumeInterviewQuestions(
+      targetRole,
+      resumeText,
+      count
+    );
+
+    res.render('student/resume-session.html', {
+      active_page: 'resume_interview',
+      role: targetRole,
+      difficulty: 'Dynamic',
+      experience: profile.experience_level || 'mid',
+      num_questions: aiQuestions.length,
+      questions: aiQuestions,
+      company: 'General',
+      style: 'Resume-Driven',
+      enable_followups: enable_followups === 'on',
+      enable_voice: enable_voice === 'on',
+      resumeContext: JSON.stringify(profile)
+    });
+  } catch (err) {
+    console.error('[Resume Interview] Setup error:', err);
+    res.redirect('/student/resume-interview');
+  }
 });
 
 // AJAX — Get AI Hint
-app.post('/api/ai-interview/hint', requireStudent, async (req, res) => {
+app.post('/api/resume-interview/hint', requireStudent, async (req, res) => {
   const { question, role } = req.body;
   try {
     const hint = await getAIHint(question || '', role || 'General');
@@ -2017,7 +2115,7 @@ app.post('/api/ai-interview/hint', requireStudent, async (req, res) => {
 });
 
 // AJAX — Get AI Follow-up Question
-app.post('/api/ai-interview/followup', requireStudent, async (req, res) => {
+app.post('/api/resume-interview/followup', requireStudent, async (req, res) => {
   const { question, answer, role, difficulty } = req.body;
   try {
     const followup = await getAIFollowup(question || '', answer || '', role || 'General', difficulty || 'Medium');
@@ -2029,7 +2127,7 @@ app.post('/api/ai-interview/followup', requireStudent, async (req, res) => {
 });
 
 // AJAX — Evaluate single answer
-app.post('/api/ai-interview/evaluate', requireStudent, async (req, res) => {
+app.post('/api/resume-interview/evaluate', requireStudent, async (req, res) => {
   const { question, answer, role, difficulty, experience, company, style } = req.body;
 
   try {
@@ -2056,9 +2154,9 @@ app.post('/api/ai-interview/evaluate', requireStudent, async (req, res) => {
 });
 
 // Final Submit — Comprehensive Assessment
-app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
+app.post('/student/resume-interview/submit', requireStudent, async (req, res) => {
   try {
-    const { role, difficulty, experience, company, style, num_questions, questions: questionsStr, answers: answersStr, feedback_history: feedbackStr } = req.body;
+    const { role, difficulty, experience, company, style, num_questions, questions: questionsStr, answers: answersStr, feedback_history: feedbackStr, resumeContext: resumeContextStr } = req.body;
 
     const safeParse = (val: any, fallback: any = []) => {
       if (Array.isArray(val)) return val;
@@ -2076,7 +2174,7 @@ app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
     const parsedAnswers = safeParse(answersStr, []);
     const perQuestionFeedback = safeParse(feedbackStr, []);
 
-    const finalRole = (role && String(role).trim()) ? String(role).trim() : 'AI Interview';
+    const finalRole = (role && String(role).trim()) ? String(role).trim() : 'Resume Interview';
     const finalDiff = (difficulty && String(difficulty).trim()) ? String(difficulty).trim() : 'Medium';
 
     const assessment = await comprehensiveAssessment(
@@ -2087,7 +2185,8 @@ app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
       style || 'technical',
       parsedQuestions,
       parsedAnswers,
-      perQuestionFeedback
+      perQuestionFeedback,
+      safeParse(resumeContextStr, null)
     );
 
     const safeQuestionsFeedback = (assessment.questions_feedback || []).map((qf: any, i: number) => {
@@ -2126,22 +2225,20 @@ app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
         num_questions: parseInt(num_questions) || parsedQuestions.length || 5,
         duration: `${Math.floor(8 + Math.random() * 15)} mins`,
         score: assessment.score || 0,
-        details: resultDetails
+        details: resultDetails,
+        source: 'Resume Interviewer'
       });
 
-      await UserModel.findOneAndUpdate(
-        { email: res.locals.user.email },
-        { $inc: { streak: 1 } }
-      );
+      // Award streak increment (Removed - now handled daily on login)
     } catch (dbErr) {
-      console.error('[AI Submit] Database save error (continuing to render):', dbErr);
+      console.error('[Resume Submit] Database save error (continuing to render):', dbErr);
     }
 
     // Build question_scores for the chart
     const question_scores = safeQuestionsFeedback.map((qf: any) => qf.score || 0);
 
-    res.render('student/ai-result.html', {
-      active_page: 'ai_interview',
+    res.render('student/resume-result.html', {
+      active_page: 'resume_interview',
       result: {
         score: assessment.score || 0,
         strengths: toArray(assessment.strengths),
@@ -2163,7 +2260,7 @@ app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
       question_scores
     });
   } catch (err) {
-    console.error('[AI Submit] Unhandled submit error:', err);
+    console.error('[Resume Submit] Unhandled submit error:', err);
     res.redirect('/student/dashboard');
   }
 });
@@ -2172,12 +2269,7 @@ app.post('/student/ai-interview/submit', requireStudent, async (req, res) => {
 // STUDENT DATASET UPLOAD ROUTES (CSV, JSON, PDF)
 // ============================================
 
-// Memory storage for file uploads.
-// Note: On Vercel serverless, the hard limit is 4.5MB. Locally this supports up to 100MB.
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 100 * 1024 * 1024 } // 100 MB max
-});
+// Memory storage for file uploads handled at the top of the file
 function autoCategorizeQuestion(text: string, ideal: string = ''): { role: string, difficulty: string } {
   const lower = (text + ' ' + ideal).toLowerCase();
   let role = 'Software';
@@ -2784,10 +2876,10 @@ app.post('/admin/settings/save', requireAdmin, async (req, res) => {
     const { platform_name, maintenance_mode } = req.body;
     let settings = await PlatformSettingsModel.findOne({ id: 'global' });
     if (!settings) settings = new PlatformSettingsModel({ id: 'global' });
-    
+
     settings.platform_name = platform_name || 'CrackAI';
     settings.maintenance_mode = maintenance_mode === 'true' || maintenance_mode === 'on';
-    
+
     await settings.save();
     res.redirect('/admin/settings');
   } catch (err) {

@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+
+{% block title %}Resume Analyzer - AI Mock Interview Platform{% endblock %}
+
+{% block dashboard_content %}
+<div class="dashboard-header" style="margin-bottom: 2rem;">
+  <h2><i class="fa-solid fa-magnifying-glass-chart" style="color: var(--primary-color);"></i> Resume Analyzer</h2>
+  <p style="color: var(--text-muted); margin-top: 0.5rem;">Get AI-powered ATS scoring and personalized feedback for the <strong style="color: var(--primary-color); text-transform: capitalize;">{{ user.target_role | default('Data Science') }}</strong> role.</p>
+</div>
+
+<div class="glass-card" id="analyzer-upload-area" style="margin-bottom: 2rem;">
+  <div>
+    <form id="resumeAnalyzerForm" enctype="multipart/form-data">
+      <div class="resume-dropzone" id="analyzer-dropzone" style="border: 2px dashed var(--bg-card-border); border-radius: var(--border-radius); padding: 3.5rem 2rem; text-align: center; cursor: pointer; transition: all 0.25s ease; background: rgba(79, 70, 229, 0.02);">
+        <i class="fa-solid fa-file-pdf" style="font-size: 3.5rem; color: var(--primary-color); margin-bottom: 1rem; display: block;"></i>
+        <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">Upload Resume for Analysis</h3>
+        <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1.5rem;">Drag & drop or click to browse files</p>
+        <span style="display: inline-block; padding: 0.35rem 1rem; border-radius: 20px; font-size: 0.8rem; background: var(--primary-light); color: var(--primary-color); font-weight: 600;">PDF Only · Max 5MB</span>
+        <input type="file" id="analyzer-file-input" name="resume" accept="application/pdf" style="display: none;" required>
+      </div>
+      <div style="text-align: center; margin-top: 1.5rem;">
+        <button type="submit" id="analyze-btn" class="btn btn-primary" style="padding: 0.85rem 2rem; font-size: 1.05rem; display: none;">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Analyze Resume
+        </button>
+      </div>
+    </form>
+
+    <div id="analyzer-loading" style="display: none; text-align: center; padding: 3rem 1rem;">
+      <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 3rem; color: var(--primary-color); margin-bottom: 1rem; display: block;"></i>
+      <h3 style="font-size: 1.2rem; font-weight: 600;">Analyzing your resume...</h3>
+      <p style="color: var(--text-muted); margin-top: 0.5rem;">Groq AI is reviewing your experience against ATS standards.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Results Area -->
+<div id="analyzer-results" style="display: none;">
+  <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem; max-width: 1000px; margin: 0 auto;">
+    <!-- Score Card -->
+    <div class="glass-card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; padding: 2rem; gap: 2rem;">
+      
+      <div style="text-align: center; min-width: 150px;">
+        <h3 style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">ATS Score</h3>
+        <p id="ats-message" style="font-size: 1.4rem; font-weight: 700;"></p>
+      </div>
+
+      <div id="ats-ring" style="position: relative; width: 160px; height: 160px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: conic-gradient(var(--success-color) 0%, #E2E8F0 0%);">
+        <div style="width: 136px; height: 136px; background: var(--bg-card); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+          <span id="ats-score" style="font-size: 3rem; font-weight: 800; color: var(--text-color, #1E293B);">0</span>
+        </div>
+      </div>
+      
+      <div style="text-align: center; min-width: 150px;">
+        <button onclick="location.reload()" class="btn btn-outline">
+          <i class="fa-solid fa-arrow-rotate-right"></i> Analyze Another
+        </button>
+      </div>
+      
+    </div>
+
+    <!-- Insights Cards -->
+    <div class="glass-card">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-circle-check" style="color: var(--success-color);"></i> Strengths
+        </h3>
+        <ul id="strengths-list" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem; color: var(--text-muted);">
+        </ul>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-circle-exclamation" style="color: var(--danger-color);"></i> Areas for Improvement
+        </h3>
+        <ul id="weaknesses-list" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem; color: var(--text-muted);">
+        </ul>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="font-size: 1.2rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-lightbulb" style="color: var(--warning-color);"></i> Actionable Suggestions
+        </h3>
+        <ul id="suggestions-list" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem; color: var(--text-muted);">
+        </ul>
+      </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const dropzone = document.getElementById('analyzer-dropzone');
+    const fileInput = document.getElementById('analyzer-file-input');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const form = document.getElementById('resumeAnalyzerForm');
+    const uploadArea = document.getElementById('analyzer-upload-area');
+    const loadingArea = document.getElementById('analyzer-loading');
+    const resultsArea = document.getElementById('analyzer-results');
+    
+    // Results DOM
+    const atsScore = document.getElementById('ats-score');
+    const atsMessage = document.getElementById('ats-message');
+    const strengthsList = document.getElementById('strengths-list');
+    const weaknessesList = document.getElementById('weaknesses-list');
+    const suggestionsList = document.getElementById('suggestions-list');
+
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--primary-color)';
+      dropzone.style.background = 'rgba(79, 70, 229, 0.06)';
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.style.borderColor = 'var(--bg-card-border)';
+      dropzone.style.background = 'rgba(79, 70, 229, 0.02)';
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--bg-card-border)';
+      dropzone.style.background = 'rgba(79, 70, 229, 0.02)';
+      if (e.dataTransfer.files.length > 0) {
+        fileInput.files = e.dataTransfer.files;
+        handleFileSelected();
+      }
+    });
+
+    fileInput.addEventListener('change', handleFileSelected);
+
+    function handleFileSelected() {
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        if (file.type !== 'application/pdf') {
+          alert('Please upload a PDF file.');
+          fileInput.value = '';
+          analyzeBtn.style.display = 'none';
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          alert('File size must be under 5MB.');
+          fileInput.value = '';
+          analyzeBtn.style.display = 'none';
+          return;
+        }
+        
+        dropzone.querySelector('h3').textContent = file.name;
+        analyzeBtn.style.display = 'inline-block';
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (fileInput.files.length === 0) return;
+
+      const formData = new FormData(form);
+      
+      // UI State
+      analyzeBtn.style.display = 'none';
+      dropzone.style.display = 'none';
+      loadingArea.style.display = 'block';
+
+      try {
+        const response = await fetch('/student/resume-analyzer/analyze', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+        
+        if (data.error) {
+          throw new Error(data.error);
+        }
+
+        renderResults(data);
+        
+        uploadArea.style.display = 'none';
+        resultsArea.style.display = 'block';
+
+      } catch (err) {
+        alert('Error analyzing resume: ' + err.message);
+        dropzone.style.display = 'block';
+        analyzeBtn.style.display = 'inline-block';
+        loadingArea.style.display = 'none';
+      }
+    });
+
+    function renderResults(data) {
+      const score = data.ats_score || 0;
+      
+      // Animate score
+      let currentScore = 0;
+      const ring = document.getElementById('ats-ring');
+      
+      const interval = setInterval(() => {
+        currentScore += 1;
+        atsScore.textContent = currentScore;
+        
+        let ringColor = 'var(--danger-color)';
+        if (score >= 80) ringColor = 'var(--success-color)';
+        else if (score >= 60) ringColor = 'var(--warning-color)';
+        
+        ring.style.background = `conic-gradient(${ringColor} ${currentScore}%, #E2E8F0 ${currentScore}%)`;
+        
+        if (currentScore >= score) clearInterval(interval);
+      }, 15);
+
+      if (score >= 80) {
+        atsMessage.textContent = 'Excellent Match!';
+        atsMessage.style.color = 'var(--success-color)';
+      } else if (score >= 60) {
+        atsMessage.textContent = 'Good Potential';
+        atsMessage.style.color = 'var(--warning-color)';
+      } else {
+        atsMessage.textContent = 'Needs Improvement';
+        atsMessage.style.color = 'var(--danger-color)';
+      }
+
+      strengthsList.innerHTML = (data.strengths || []).map(s => 
+        `<li style="display: flex; gap: 0.75rem; align-items: flex-start;"><i class="fa-solid fa-check" style="color: var(--success-color); margin-top: 0.25rem;"></i> <span>${s}</span></li>`
+      ).join('');
+
+      weaknessesList.innerHTML = (data.weaknesses || []).map(w => 
+        `<li style="display: flex; gap: 0.75rem; align-items: flex-start;"><i class="fa-solid fa-xmark" style="color: var(--danger-color); margin-top: 0.25rem;"></i> <span>${w}</span></li>`
+      ).join('');
+
+      suggestionsList.innerHTML = (data.suggestions || []).map(s => 
+        `<li style="display: flex; gap: 0.75rem; align-items: flex-start;"><i class="fa-solid fa-arrow-right" style="color: var(--primary-color); margin-top: 0.25rem;"></i> <span>${s}</span></li>`
+      ).join('');
+    }
+  });
+</script>
+{% endblock %}

@@ -6,8 +6,8 @@ import dns from 'dns';
 // Force Node.js to use Google's Public DNS to bypass local ISP blocks on SRV lookups
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 
-// Load backend .env for MONGODB_URI
-dotenv.config({ path: path.join(process.cwd(), 'backend', '.env') });
+// Load root .env for MONGODB_URI
+dotenv.config({ path: path.join(process.cwd(), '.env') });
 
 const MONGODB_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/crackai';
 

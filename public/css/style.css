@@ -1242,7 +1242,7 @@ tbody tr:hover {
 /* Profile screen Styles */
 .profile-grid {
   display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
+  grid-template-columns: 320px 1fr;
   gap: 2rem;
   align-items: start;
 }

@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Resume Interviewer - CrackAI{% endblock %}
+
+{% block dashboard_content %}
+<div class="mode-landing" id="resume-interview-landing">
+  
+  <!-- Feature Highlights -->
+  <div class="ai-features-grid" style="margin: 0 auto 1.5rem; gap: 1rem; width: 100%;">
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-file-pdf"></i>
+      </div>
+      <h4>Resume-Driven</h4>
+      <p>Questions based directly on your experience</p>
+    </div>
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-comments"></i>
+      </div>
+      <h4>Follow-up Questions</h4>
+      <p>AI digs deeper based on your answers</p>
+    </div>
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-microphone"></i>
+      </div>
+      <h4>Voice Mode</h4>
+      <p>Speak your answers naturally</p>
+    </div>
+    <div class="ai-feature-item">
+      <div class="ai-feature-icon">
+        <i class="fa-solid fa-lightbulb"></i>
+      </div>
+      <h4>AI Hints</h4>
+      <p>Get a nudge when you're stuck</p>
+    </div>
+  </div>
+
+  <!-- Config Card -->
+  <div class="glass-card mode-config-card ai-config-card" style="margin: 0 auto; width: 100%; max-width: 100%; padding: 1.5rem 2rem;">
+    <h2 style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem; color: var(--text-color);">
+      <i class="fa-solid fa-file-user" style="color: var(--success-color);"></i>
+      Upload Resume for Interview
+    </h2>
+    <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.95rem;">Upload your resume (PDF) and our AI will generate personalized technical and behavioral questions just like a real recruiter.</p>
+
+    <form action="/student/resume-interview/upload" method="POST" enctype="multipart/form-data" id="resume-upload-form">
+      
+      <!-- Row 1: Resume Upload -->
+      <div style="margin-bottom: 1.5rem;">
+        <label for="resume-file" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
+          <i class="fa-solid fa-upload" style="color: var(--success-color);"></i> Upload Resume (PDF only)
+        </label>
+        <input type="file" id="resume-file" name="resume" accept=".pdf" required class="form-control" style="width: 100%; border: 1px dashed var(--success-color); border-radius: 8px; padding: 1rem; background: rgba(16, 185, 129, 0.05);">
+      </div>
+
+
+
+      <!-- Row 4: AI Settings (Toggles) -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+        <!-- Follow-up Toggle -->
+        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-color); border: 1px solid var(--bg-card-border); padding: 1rem; border-radius: var(--border-radius);">
+          <label class="toggle-switch" style="margin: 0;">
+            <input type="checkbox" name="enable_followups" id="toggle-followups" checked>
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <h4 style="margin: 0; font-size: 0.9rem; color: var(--text-color);">AI Follow-ups</h4>
+            <p style="margin: 0; font-size: 0.75rem; color: var(--text-muted);">AI asks deeper questions</p>
+          </div>
+        </div>
+
+        <!-- Voice Mode Toggle -->
+        <div style="display: flex; align-items: center; gap: 1rem; background: var(--bg-color); border: 1px solid var(--bg-card-border); padding: 1rem; border-radius: var(--border-radius);">
+          <label class="toggle-switch" style="margin: 0;">
+            <input type="checkbox" name="enable_voice" id="toggle-voice">
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <h4 style="margin: 0; font-size: 0.9rem; color: var(--text-color);">Voice Mode</h4>
+            <p style="margin: 0; font-size: 0.75rem; color: var(--text-muted);">Speak answers naturally</p>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block ai-start-btn" style="width: 100%; padding: 0.8rem; font-size: 1.05rem; font-weight: 600; background: linear-gradient(135deg, var(--success-color), #0F766E); border: none; box-shadow: 0 8px 16px rgba(13,148,136,0.2); border-radius: var(--border-radius); color: white;" id="start-ai-btn">
+        <i class="fa-solid fa-rocket"></i> Analyze Resume & Start
+      </button>
+    </form>
+  </div>
+</div>
+
+<style>
+  /* Toggle Switch */
+  .toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: var(--bg-card-border);
+    border-radius: 24px;
+    transition: 0.3s;
+  }
+  .toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    border-radius: 50%;
+    transition: 0.3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .toggle-switch input:checked + .toggle-slider {
+    background-color: var(--success-color);
+  }
+  .toggle-switch input:checked + .toggle-slider:before {
+    transform: translateX(22px);
+  }
+</style>
+{% endblock %}

@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+
+{% block title %}Resume Interview Assessment - CrackAI{% endblock %}
+
+{% block dashboard_content %}
+<div class="result-header" id="ai-result-container">
+  
+  <!-- Mode Badge -->
+  <div style="margin-bottom: 1rem;">
+    <span class="session-mode-badge badge-ai" style="font-size: 0.85rem; padding: 0.3rem 1rem;">
+      <i class="fa-solid fa-file-user"></i> Resume Interview
+    </span>
+    <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 0.5rem;">
+      {{ attempt.role }} · {{ attempt.difficulty }} · {{ attempt.experience | default('') }}
+    </span>
+  </div>
+
+  <!-- Score Ring -->
+  <div class="score-circle-wrapper">
+    <svg class="score-circle-svg">
+      <circle class="score-circle-bg" cx="80" cy="80" r="70"></circle>
+      <circle class="score-circle-fill score-circle-ai" id="score-ring" cx="80" cy="80" r="70"></circle>
+    </svg>
+    <div class="score-text">
+      <div class="score-percentage" id="score-percentage-text">0%</div>
+      <div class="score-label">Score</div>
+    </div>
+  </div>
+  
+  <div style="margin-top: 1rem;">
+    {% if result.score >= 80 %}
+      <span class="grade-badge badge-success" id="result-grade">
+        <i class="fa-solid fa-medal"></i> Excellent
+      </span>
+      <p style="color: var(--text-muted); font-size: 1.05rem; margin-top: 0.5rem;">Outstanding performance! Your technical depth and communication are impressive.</p>
+    {% elif result.score >= 60 %}
+      <span class="grade-badge badge-warning" id="result-grade">
+        <i class="fa-solid fa-thumbs-up"></i> Good
+      </span>
+      <p style="color: var(--text-muted); font-size: 1.05rem; margin-top: 0.5rem;">Strong showing with some areas to polish. You're on the right track!</p>
+    {% else %}
+      <span class="grade-badge badge-danger" id="result-grade">
+        <i class="fa-solid fa-triangle-exclamation"></i> Needs Work
+      </span>
+      <p style="color: var(--text-muted); font-size: 1.05rem; margin-top: 0.5rem;">Several areas need attention. Review the detailed feedback below to improve.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Comprehensive Assessment Grid (4 cards) -->
+<div class="assessment-grid">
+  <!-- Strengths -->
+  <div class="glass-card assessment-card assessment-strengths">
+    <div class="assessment-card-icon">
+      <i class="fa-solid fa-trophy"></i>
+    </div>
+    <h3>Core Strengths</h3>
+    <p class="assessment-subtitle">What you do well</p>
+    <ul class="assessment-list">
+      {% for item in result.strengths %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Weaknesses -->
+  <div class="glass-card assessment-card assessment-weaknesses">
+    <div class="assessment-card-icon assessment-icon-warning">
+      <i class="fa-solid fa-exclamation-triangle"></i>
+    </div>
+    <h3>Key Weaknesses</h3>
+    <p class="assessment-subtitle">Gaps in your knowledge</p>
+    <ul class="assessment-list">
+      {% for item in result.weaknesses %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Areas to Improve -->
+  <div class="glass-card assessment-card assessment-improve">
+    <div class="assessment-card-icon assessment-icon-info">
+      <i class="fa-solid fa-arrow-up-right-dots"></i>
+    </div>
+    <h3>Areas to Improve</h3>
+    <p class="assessment-subtitle">Actionable suggestions</p>
+    <ul class="assessment-list">
+      {% for item in result.improvements %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- What You Lack -->
+  <div class="glass-card assessment-card assessment-lacking">
+    <div class="assessment-card-icon assessment-icon-danger">
+      <i class="fa-solid fa-circle-xmark"></i>
+    </div>
+    <h3>What You Lack</h3>
+    <p class="assessment-subtitle">Critical missing concepts</p>
+    <ul class="assessment-list">
+      {% for item in result.lacking %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<!-- Per-Question Score Chart -->
+<div class="glass-card" style="margin-bottom: 2rem; padding: 2rem;">
+  <h3 style="font-size: 1.2rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+    <i class="fa-solid fa-chart-bar" style="color: var(--success-color);"></i> Per-Question Performance
+  </h3>
+  <div style="position: relative; height: 260px; width: 100%;">
+    <canvas id="questionScoreChart"></canvas>
+  </div>
+</div>
+
+<!-- Detailed Question Accordion -->
+<h3 class="result-section-title">Detailed Q&A Breakdown</h3>
+<div class="accordion" id="report-accordion">
+  {% for item in result.questions_feedback %}
+    <div class="accordion-item" id="accordion-item-{{ loop.index }}">
+      <div class="accordion-header" onclick="toggleAccordion({{ loop.index }})">
+        <div class="accordion-title-block">
+          <span class="accordion-index">{{ loop.index }}</span>
+          <span class="accordion-question">{{ item.question }}</span>
+        </div>
+        <div class="accordion-meta">
+          <span class="badge {% if item.score >= 80 %}badge-success{% elif item.score >= 60 %}badge-warning{% else %}badge-danger{% endif %}">
+            {{ item.score }}%
+          </span>
+          <i class="fa-solid fa-chevron-down accordion-chevron"></i>
+        </div>
+      </div>
+      
+      <div class="accordion-content">
+        <div class="qa-feedback-block">
+          <div class="qa-label">Your Answer</div>
+          <p class="qa-text">{% if item.user_answer %}{{ item.user_answer }}{% else %}<em style="color: var(--text-muted);">No answer provided.</em>{% endif %}</p>
+        </div>
+        
+        {% if item.strengths %}
+        <div class="qa-feedback-block">
+          <div class="qa-label" style="color: var(--success-color);">Strengths in Your Answer</div>
+          <ul style="padding-left: 1.25rem; margin: 0.5rem 0;">
+            {% for s in item.strengths %}
+              <li style="margin-bottom: 0.35rem; font-size: 0.95rem; color: var(--text-muted);">{{ s }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+        
+        {% if item.improvements %}
+        <div class="qa-feedback-block">
+          <div class="qa-label" style="color: #F59E0B;">Areas to Improve</div>
+          <ul style="padding-left: 1.25rem; margin: 0.5rem 0;">
+            {% for i in item.improvements %}
+              <li style="margin-bottom: 0.35rem; font-size: 0.95rem; color: var(--text-muted);">{{ i }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+        
+        {% if item.suggestion %}
+        <div class="qa-feedback-block" style="margin-bottom: 0;">
+          <div class="qa-label" style="color: var(--primary-color);">Ideal Approach</div>
+          <p class="qa-text" style="border-left: 3px solid var(--primary-color);">{{ item.suggestion }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Action Buttons -->
+<div class="result-actions" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: center; margin-top: 2rem;">
+  <a href="{{ url_for('resume_interview') }}" class="btn btn-outline btn-lg" id="result-retry-btn">
+    <i class="fa-solid fa-rotate-left"></i> Try Another Resume
+  </a>
+  <a href="{{ url_for('dataset_practice') }}" class="btn btn-secondary btn-lg" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+    <i class="fa-solid fa-database"></i> Switch to Dataset Practice
+  </a>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg" id="result-dash-btn">
+    <i class="fa-solid fa-chart-line"></i> Go to Dashboard
+  </a>
+</div>
+
+<script>
+  function toggleAccordion(index) {
+    const activeItem = document.getElementById(`accordion-item-${index}`);
+    const isActive = activeItem.classList.contains('active');
+    document.querySelectorAll('.accordion-item').forEach(item => item.classList.remove('active'));
+    if (!isActive) activeItem.classList.add('active');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Score ring animation
+    const finalScore = {{ result.score | default(0) }};
+    const ring = document.getElementById('score-ring');
+    const scoreText = document.getElementById('score-percentage-text');
+    const offset = 440 - (440 * finalScore) / 100;
+    
+    setTimeout(() => {
+      ring.style.strokeDashoffset = offset;
+      let currentPercent = 0;
+      const countInterval = setInterval(() => {
+        if (currentPercent >= finalScore) {
+          scoreText.textContent = `${finalScore}%`;
+          clearInterval(countInterval);
+        } else {
+          currentPercent++;
+          scoreText.textContent = `${currentPercent}%`;
+        }
+      }, 15);
+    }, 300);
+    
+    // Auto expand first accordion
+    if (document.querySelector('.accordion-item')) {
+      toggleAccordion(1);
+    }
+    
+    // Per-question bar chart
+    const qScores = {{ question_scores | default([]) | tojson | safe }};
+    const qLabels = qScores.map((_, i) => `Q${i+1}`);
+    
+    const ctx = document.getElementById('questionScoreChart').getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+    gradient.addColorStop(0, 'rgba(13, 148, 136, 0.6)');
+    gradient.addColorStop(1, 'rgba(13, 148, 136, 0.1)');
+    
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: qLabels,
+        datasets: [{
+          label: 'Score %',
+          data: qScores,
+          backgroundColor: gradient,
+          borderColor: 'rgba(13, 148, 136, 0.8)',
+          borderWidth: 2,
+          borderRadius: 8,
+          barPercentage: 0.6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1E293B',
+            titleColor: '#F8FAFC',
+            bodyColor: '#E2E8F0',
+            padding: 10,
+            displayColors: false,
+            callbacks: {
+              label: (context) => 'Score: ' + context.raw + '%'
+            }
+          }
+        },
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            grid: { color: 'rgba(0, 0, 0, 0.04)' },
+            ticks: {
+              color: '#94A3B8',
+              font: { size: 11 },
+              callback: (value) => value + '%'
+            }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: '#94A3B8', font: { size: 12, weight: '600' } }
+          }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

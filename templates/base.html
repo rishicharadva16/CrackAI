@@ -92,8 +92,13 @@
               </a>
             </li>
             <li>
-              <a href="{{ url_for('ai_interview') }}" class="sidebar-link {% if active_page == 'ai_interview' %}active{% endif %}">
-                <i class="fa-solid fa-robot"></i> AI Interview
+              <a href="{{ url_for('resume_interview') }}" class="sidebar-link {% if active_page == 'resume_interview' %}active{% endif %}">
+                <i class="fa-solid fa-user-tie"></i> Resume Interview
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('resume_analyzer') }}" class="sidebar-link {% if active_page == 'resume_analyzer' %}active{% endif %}">
+                <i class="fa-solid fa-magnifying-glass-chart"></i> Resume Analyzer
               </a>
             </li>
             <li>
@@ -406,5 +411,6 @@
       }
     });
   </script>
+  <script src="/public/js/table-pagination.js"></script>
 </body>
 </html>

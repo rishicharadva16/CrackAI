@@ -8,6 +8,7 @@ export interface IUser extends Document {
   role: string;
   target_role?: string;
   streak?: number;
+  last_login_date?: string;
   joined_date: string;
   is_suspended?: boolean;
 }
@@ -20,6 +21,7 @@ const UserSchema = new Schema<IUser>({
   role: { type: String, required: true },
   target_role: { type: String },
   streak: { type: Number, default: 0 },
+  last_login_date: { type: String },
   joined_date: { type: String, required: true },
   is_suspended: { type: Boolean, default: false }
 });
@@ -84,6 +86,7 @@ export interface IInterviewAttempt extends Document {
       ideal_guide: string;
     }[];
   };
+  source?: string;
 }
 
 const InterviewAttemptSchema = new Schema<IInterviewAttempt>({
@@ -95,7 +98,8 @@ const InterviewAttemptSchema = new Schema<IInterviewAttempt>({
   num_questions: { type: Number, default: 5 },
   duration: { type: String, default: '10 mins' },
   score: { type: Number, default: 0 },
-  details: { type: Schema.Types.Mixed, required: true }
+  details: { type: Schema.Types.Mixed, required: true },
+  source: { type: String }
 });
 export const InterviewAttemptModel = mongoose.model<IInterviewAttempt>('InterviewAttempt', InterviewAttemptSchema);
 
