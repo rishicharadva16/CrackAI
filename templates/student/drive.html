@@ -105,12 +105,12 @@
   </div>
 
   <!-- MAIN DRIVE INTERFACE (Shown if logged in) -->
-  <div id="drive-dashboard" class="dashboard-grid" style="display: none; grid-template-columns: 2fr 1fr; align-items: start;" data-grid-display="grid">
+  <div id="drive-dashboard" style="display: none; grid-template-columns: 1fr; gap: 2rem;" data-grid-display="grid">
     
-    <!-- Left column: Connection info & Export status -->
-    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    <!-- Top Row: AI Generators + Google Account -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; align-items: stretch;">
       
-      <!-- AI Generators Row -->
+      <!-- AI Generators -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
         <!-- Study Plan Card -->
         <div class="glass-card" style="border-top: 4px solid var(--success-color); display: flex; flex-direction: column; height: 100%;">
@@ -138,74 +138,9 @@
           </button>
         </div>
       </div>
-
-      <!-- List of Past Interviews to Export -->
-      <div class="glass-card">
-        <h3 style="font-size: 1.25rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
-          <i class="fa-solid fa-file-export" style="color: var(--primary-color);"></i> Export Assessments
-        </h3>
-        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
-          Save your granular, AI-assessed interview results directly into your Drive's "AI Mock Interviews" folder in neat Markdown formats.
-        </p>
-        
-        <div class="table-container">
-          {% if history and history.length > 0 %}
-            <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Role / Focus</th>
-                  <th>Difficulty</th>
-                  <th>Score</th>
-                  <th style="text-align: right;">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for item in history %}
-                  <tr>
-                    <td style="color: var(--text-muted);">{{ item.date }}</td>
-                    <td style="font-weight: 500;">{{ item.role }}</td>
-                    <td>
-                      <span style="font-size: 0.85rem;" class="{% if item.difficulty == 'Hard' %}text-rose-400{% elif item.difficulty == 'Medium' %}text-amber-400{% else %}text-emerald-400{% endif %}">
-                        {{ item.difficulty }}
-                      </span>
-                    </td>
-                    <td>
-                      {% if item.score >= 80 %}
-                        <span class="badge badge-success">{{ item.score }}%</span>
-                      {% elif item.score >= 60 %}
-                        <span class="badge badge-warning">{{ item.score }}%</span>
-                      {% else %}
-                        <span class="badge badge-danger">{{ item.score }}%</span>
-                      {% endif %}
-                    </td>
-                    <td style="text-align: right;">
-                      <div id="action-cell-{{ item.id }}">
-                        <button onclick="exportInterviewToDrive('{{ item.id }}')" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
-                          <i class="fa-solid fa-cloud-arrow-up"></i> Export
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          {% else %}
-            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
-              <i class="fa-solid fa-hourglass-empty" style="font-size: 2.5rem; margin-bottom: 1rem;"></i>
-              <p>You haven't completed any interviews yet. Complete one to export!</p>
-              <a href="{{ url_for('start_interview') }}" class="btn btn-primary" style="margin-top: 1rem;">Start Interview</a>
-            </div>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-    
-    <!-- Right column: Study materials in Google Drive -->
-    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
       
       <!-- Active Account Widget -->
-      <div class="glass-card">
+      <div class="glass-card" style="display: flex; flex-direction: column; justify-content: center; height: 100%;">
         <h3 style="font-size: 1.1rem; margin-bottom: 1rem;">Google Account</h3>
         <div style="display: flex; align-items: center; gap: 1rem; background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
           <div id="google-avatar" style="width: 45px; height: 45px; background: var(--primary-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; overflow: hidden; flex-shrink: 0;">
@@ -216,13 +151,82 @@
             <p id="google-email" style="color: var(--text-muted); font-size: 0.85rem; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">loading...</p>
           </div>
         </div>
-        <button onclick="handleDriveLogout()" class="btn btn-outline" style="width: 100%; color: var(--danger-color); border-color: rgba(239, 68, 68, 0.3);">
+        <button onclick="handleDriveLogout()" class="btn btn-outline" style="width: 100%; color: var(--danger-color); border-color: rgba(239, 68, 68, 0.3); margin-top: auto;">
           <i class="fa-solid fa-right-from-bracket"></i> Disconnect Google Account
         </button>
       </div>
+    </div>
+
+    <!-- Bottom Row: Export Assessments + Prep Documents -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: stretch;">
+      
+      <!-- List of Past Interviews to Export -->
+      <div class="glass-card" style="display: flex; flex-direction: column; min-width: 0;">
+        <h3 style="font-size: 1.25rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fa-solid fa-file-export" style="color: var(--primary-color);"></i> Export Assessments
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
+          Save your granular, AI-assessed interview results directly into your Drive's "AI Mock Interviews" folder in neat Markdown formats.
+        </p>
+        
+        <div class="table-container" style="flex: 1; display: flex; flex-direction: column;">
+          {% if history and history.length > 0 %}
+            <div style="flex: 1;">
+              <table style="width: 100%;">
+                <thead>
+                  <tr>
+                    <th>DATE</th>
+                    <th>ROLE / FOCUS</th>
+                    <th>DIFFICULTY</th>
+                    <th>SCORE</th>
+                    <th style="text-align: right;"></th>
+                  </tr>
+                </thead>
+                <tbody id="assessments-table-body">
+                  {% for item in history %}
+                    <tr>
+                      <td style="color: var(--text-muted);">{{ item.date }}</td>
+                      <td style="font-weight: 500;">{{ item.role }}</td>
+                      <td>
+                        <span style="font-size: 0.9rem; color: var(--text-color);">
+                          {{ item.difficulty }}
+                        </span>
+                      </td>
+                      <td>
+                        {% if item.score >= 80 %}
+                          <span class="badge badge-success">{{ item.score }}%</span>
+                        {% elif item.score >= 60 %}
+                          <span class="badge badge-warning">{{ item.score }}%</span>
+                        {% else %}
+                          <span class="badge badge-danger">{{ item.score }}%</span>
+                        {% endif %}
+                      </td>
+                      <td style="text-align: right;">
+                        <div id="action-cell-{{ item.id }}">
+                          <button onclick="exportInterviewToDrive('{{ item.id }}')" class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.9rem; background: white; border: 1px solid #e2e8f0; border-radius: 8px; color: #1e293b; transition: all 0.2s;">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              <!-- Pagination Controls -->
+              <div id="pagination-controls" style="display: flex; justify-content: center; gap: 0.5rem; margin-top: 1.5rem;"></div>
+            </div>
+          {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted); flex: 1;">
+              <i class="fa-solid fa-hourglass-empty" style="font-size: 2.5rem; margin-bottom: 1rem;"></i>
+              <p>You haven't completed any interviews yet. Complete one to export!</p>
+              <a href="{{ url_for('start_interview') }}" class="btn btn-primary" style="margin-top: 1rem;">Start Interview</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
 
       <!-- Google Drive Prep Files Explorer -->
-      <div class="glass-card" style="height: 500px; display: flex; flex-direction: column;">
+      <div class="glass-card" style="display: flex; flex-direction: column; min-width: 0;">
         <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
           <i class="fa-brands fa-google-drive" style="color: var(--success-color);"></i> Prep Documents
         </h3>
@@ -230,13 +234,16 @@
           Quick-access list of PDF, Doc, and Text prep guides or resumes saved in your Google Drive.
         </p>
         
-        <div id="prep-files-list" style="flex: 1; overflow-y: auto; padding-right: 0.5rem;">
-          <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
-            <i class="fa-solid fa-spinner animate-spin" style="font-size: 2rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
-            <p style="font-size: 0.9rem;">Scanning Google Drive...</p>
+        <div style="flex: 1; position: relative;">
+          <div id="prep-files-list" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow-y: auto; padding-right: 0.5rem;">
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+              <i class="fa-solid fa-spinner animate-spin" style="font-size: 2rem; color: var(--primary-color); margin-bottom: 1rem;"></i>
+              <p style="font-size: 0.9rem;">Scanning Google Drive...</p>
+            </div>
           </div>
         </div>
       </div>
+      
     </div>
   </div>
 </div>
@@ -247,8 +254,51 @@
 </script>
 <script src="/public/js/drive-auth.js?v=3"></script>
 <script>
+  // Pagination Logic
+  function setupPagination() {
+    const tbody = document.querySelector('#assessments-table-body');
+    if (!tbody) return;
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    if (rows.length === 0) return;
+    
+    const rowsPerPage = 5;
+    const totalPages = Math.ceil(rows.length / rowsPerPage);
+    const controls = document.getElementById('pagination-controls');
+    
+    function renderPage(page) {
+      rows.forEach((row, index) => {
+        row.style.display = (index >= (page - 1) * rowsPerPage && index < page * rowsPerPage) ? '' : 'none';
+      });
+      
+      controls.innerHTML = '';
+      for (let i = 1; i <= totalPages; i++) {
+        const btn = document.createElement('button');
+        btn.innerText = i;
+        btn.style.width = '32px';
+        btn.style.height = '32px';
+        btn.style.borderRadius = '50%';
+        btn.style.border = i === page ? 'none' : '1px solid var(--primary-color)';
+        btn.style.backgroundColor = i === page ? 'var(--primary-color)' : 'transparent';
+        btn.style.color = i === page ? '#fff' : 'var(--primary-color)';
+        btn.style.cursor = 'pointer';
+        btn.style.display = 'flex';
+        btn.style.alignItems = 'center';
+        btn.style.justifyContent = 'center';
+        btn.style.fontSize = '0.9rem';
+        btn.onclick = () => renderPage(i);
+        controls.appendChild(btn);
+      }
+    }
+    
+    if (totalPages > 1) {
+      renderPage(1);
+    }
+  }
+
   // On DOM loaded, initialize Auth listener
   document.addEventListener('DOMContentLoaded', () => {
+    setupPagination();
+    
     // Try initializing and setting listener
     DriveAuth.initFirebase().then(() => {
       DriveAuth.onGoogleAuthStateChanged(handleAuthStateChanged);
@@ -355,11 +405,11 @@
             <div style="display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0;">
               <span style="font-size: 1.1rem; margin-top: 0.1rem;">${iconHtml}</span>
               <div style="min-width: 0;">
-                <p style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; color: #f1f5f9;" title="${file.name}">${file.name}</p>
+                <p style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; color: var(--text-color);" title="${file.name}">${file.name}</p>
                 <p style="font-size: 0.7rem; color: var(--text-muted); margin: 0;">Modified: ${dateStr}</p>
               </div>
             </div>
-            <a href="${file.webViewLink}" target="_blank" class="btn btn-secondary" style="flex-shrink: 0; padding: 0.3rem 0.6rem; font-size: 0.8rem; background: rgba(139, 92, 246, 0.1); color: #a78bfa; border: none;">
+            <a href="${file.webViewLink}" target="_blank" class="btn" style="flex-shrink: 0; padding: 0.35rem 0.6rem; font-size: 0.8rem; background: rgba(139, 92, 246, 0.1); color: #a78bfa; border: none; border-radius: 8px;">
               <i class="fa-solid fa-arrow-up-right-from-square"></i>
             </a>
           </div>
@@ -399,15 +449,15 @@
       const attempt = await fetchResponse.json();
       const feedback = attempt.details;
       
-      // 2. Format a gorgeous Markdown content body
-      const fileName = `AI_Interview_Feedback_${attempt.role.replace(/\s+/g, '_')}_${attempt.difficulty}_${attempt.date}.md`;
-      const markdownContent = generateMarkdownReport(attempt);
+      // 2. Format a gorgeous HTML content body
+      const fileName = `AI_Interview_Feedback_${attempt.role.replace(/\s+/g, '_')}_${attempt.difficulty}_${attempt.date}`;
+      const htmlContent = generateHtmlReport(attempt);
       
       // 3. Make sure Folder "AI Mock Interviews" exists in Google Drive
       const folderId = await DriveAuth.getOrCreateFolder('AI Mock Interviews');
       
-      // 4. Create the file in that folder
-      const result = await DriveAuth.createMarkdownFileInFolder(folderId, fileName, markdownContent);
+      // 4. Create the file in that folder as a Google Doc
+      const result = await DriveAuth.uploadHtmlAsDoc(folderId, fileName, htmlContent);
       
       if (!result.id) {
         throw new Error("Created file succeeded but file ID is blank.");
@@ -424,6 +474,9 @@
           </a>
         </div>
       `;
+      
+      // 6. Refresh the Prep Documents list to show the newly exported file
+      loadPrepFiles();
     } catch (err) {
       console.error("Export interview error:", err);
       alert("Failed to export assessment: " + err.message);
@@ -431,52 +484,72 @@
     }
   }
 
-  // Generates formatting for export files
-  function generateMarkdownReport(attempt) {
+  // Generates formatting for export files as HTML (for Google Docs)
+  function generateHtmlReport(attempt) {
     const details = attempt.details;
-    let md = `# AI Mock Interview Feedback Report\n\n`;
-    md += `**Role Focus:** ${attempt.role}\n`;
-    md += `**Difficulty Level:** ${attempt.difficulty}\n`;
-    md += `**Assessment Date:** ${attempt.date}\n`;
-    md += `**Overall Score:** ${attempt.score}%\n\n`;
-    md += `---\n\n`;
-    
-    md += `## 🌟 Core Strengths\n`;
+    let html = `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+        <h1 style="color: #2563eb; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px;">AI Mock Interview Feedback Report</h1>
+        <table style="width: 100%; max-width: 600px; border-collapse: collapse; margin-bottom: 20px;">
+          <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Role Focus:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee;">${attempt.role}</td></tr>
+          <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Difficulty Level:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee;">${attempt.difficulty}</td></tr>
+          <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Assessment Date:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee;">${attempt.date}</td></tr>
+          <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Overall Score:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee; font-size: 1.2em; font-weight: bold; color: ${attempt.score >= 80 ? '#10b981' : attempt.score >= 60 ? '#f59e0b' : '#ef4444'};">${attempt.score}%</td></tr>
+        </table>
+
+        <h2 style="color: #10b981;">🌟 Core Strengths</h2>
+        <ul>
+    `;
     if (details.strengths && details.strengths.length > 0) {
-      details.strengths.forEach(s => {
-        md += `- ${s}\n`;
-      });
+      details.strengths.forEach(s => { html += `<li>${s}</li>`; });
     } else {
-      md += `- Strong structural outline and clear communication.\n`;
+      html += `<li>Strong structural outline and clear communication.</li>`;
     }
-    md += `\n`;
+    html += `</ul>`;
     
-    md += `## ⚠️ Gaps & Weaknesses\n`;
+    html += `<h2 style="color: #ef4444;">⚠️ Gaps & Weaknesses</h2><ul>`;
     if (details.weaknesses && details.weaknesses.length > 0) {
-      details.weaknesses.forEach(w => {
-        md += `- ${w}\n`;
-      });
+      details.weaknesses.forEach(w => { html += `<li>${w}</li>`; });
     } else {
-      md += `- Review complexity boundaries (Big O) and add detailed parameters.\n`;
+      html += `<li>Review complexity boundaries and add detailed parameters.</li>`;
     }
-    md += `\n`;
+    html += `</ul><hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;" />`;
     
-    md += `---\n\n`;
-    md += `## 📝 Detailed Question Breakdown\n\n`;
+    html += `<h2 style="color: #4f46e5;">📝 Detailed Question Breakdown</h2>`;
     
     if (details.questions_feedback && details.questions_feedback.length > 0) {
       details.questions_feedback.forEach((item, index) => {
-        md += `### Q${index + 1}: ${item.question}\n`;
-        md += `**AI Similarity Match:** ${item.similarity}%\n\n`;
-        md += `#### Your Answer:\n> ${item.user_answer || "*(No answer provided)*"}\n\n`;
-        md += `#### AI Assessment & Feedback:\n> ${item.feedback}\n\n`;
-        md += `#### Model Answer Guidelines:\n> ${item.ideal_guide}\n\n`;
-        md += `---\n\n`;
+        html += `
+          <div style="margin-bottom: 30px; background: #f8fafc; padding: 20px; border-radius: 8px; border-left: 4px solid #3b82f6;">
+            <h3 style="margin-top: 0; color: #1e293b;">Q${index + 1}: ${item.question}</h3>
+            <p style="font-size: 0.9em; color: #64748b;"><strong>AI Similarity Match:</strong> ${item.similarity}%</p>
+            
+            <h4 style="color: #475569; margin-bottom: 5px;">Your Answer:</h4>
+            <div style="background: white; padding: 10px; border-radius: 4px; border: 1px solid #e2e8f0; margin-bottom: 15px;">
+              ${item.user_answer || "<em>(No answer provided)</em>"}
+            </div>
+            
+            <h4 style="color: #475569; margin-bottom: 5px;">AI Assessment & Feedback:</h4>
+            <div style="background: white; padding: 10px; border-radius: 4px; border: 1px solid #e2e8f0; margin-bottom: 15px; color: #b45309;">
+              ${item.feedback}
+            </div>
+            
+            <h4 style="color: #475569; margin-bottom: 5px;">Model Answer Guidelines:</h4>
+            <div style="background: white; padding: 10px; border-radius: 4px; border: 1px solid #e2e8f0; color: #15803d;">
+              ${item.ideal_guide}
+            </div>
+          </div>
+        `;
       });
     }
     
-    md += `\n*Report automatically compiled and saved from the AI Mock Interview Platform.*`;
-    return md;
+    html += `
+        <p style="text-align: center; color: #94a3b8; font-size: 0.8em; margin-top: 40px;">
+          <em>Report automatically compiled and saved from the AI Mock Interview Platform.</em>
+        </p>
+      </div>
+    `;
+    return html;
   }
 
   // Action: Generate Study Plan (CSV to Google Sheets)

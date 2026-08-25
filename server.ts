@@ -1315,7 +1315,7 @@ app.get('/api/student/interview/:id', requireStudent, async (req, res) => {
 app.get('/student/drive', requireStudent, async (req, res) => {
   const email = res.locals.user.email;
   try {
-    const studentHistory = await InterviewAttemptModel.find({ user_email: email });
+    const studentHistory = await InterviewAttemptModel.find({ user_email: email }).sort({ _id: -1 });
     res.render('student/drive.html', {
       active_page: 'drive',
       history: studentHistory,
