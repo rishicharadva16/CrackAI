@@ -93,7 +93,7 @@ env.addGlobal('url_for', (name: string) => {
     'register': '/auth/register',
     'dashboard': '/student/dashboard',
     'start_interview': '/student/start',
-    'dataset_practice': '/student/practice',
+    'skill_drills': '/student/practice',
     'resume_interview': '/student/resume-interview',
     'resume_analyzer': '/student/resume-analyzer',
     'interview_session': '/student/session',
@@ -1882,7 +1882,7 @@ app.get('/student/practice', requireStudent, async (req, res) => {
     const total_dataset_questions = await QuestionModel.countDocuments({ uploaded_by: { $in: [null, res.locals.user.email] } });
     const datasets = await UploadedDatasetModel.find({ uploaded_by: res.locals.user.email });
     res.render('student/practice.html', {
-      active_page: 'dataset_practice',
+      active_page: 'skill_drills',
       categories,
       total_dataset_questions,
       datasets
@@ -1906,7 +1906,7 @@ app.post('/student/practice/session', requireStudent, async (req, res) => {
     if (dataset_id) {
       matchedQs = await QuestionModel.find({ source_dataset_id: dataset_id });
       if (!sessionRole && matchedQs.length > 0) {
-        sessionRole = matchedQs[0].role || 'Dataset Practice';
+        sessionRole = matchedQs[0].role || 'Skill Drills';
       }
       if (!sessionDifficulty && matchedQs.length > 0) {
         sessionDifficulty = matchedQs[0].difficulty || 'Medium';
@@ -1921,7 +1921,7 @@ app.post('/student/practice/session', requireStudent, async (req, res) => {
       }
     }
 
-    sessionRole = sessionRole || 'Dataset Practice';
+    sessionRole = sessionRole || 'Skill Drills';
     sessionDifficulty = sessionDifficulty || 'Medium';
 
     const shuffled = [...matchedQs].sort(() => 0.5 - Math.random());
@@ -1953,7 +1953,7 @@ app.post('/student/practice/submit', requireStudent, async (req, res) => {
   const { role, difficulty, num_questions, answers, questions_text } = req.body;
   const parsedAnswers = JSON.parse(answers || '[]');
   const parsedQuestions = JSON.parse(questions_text || '[]');
-  const finalRole = (role && String(role).trim()) ? String(role).trim() : 'Dataset Practice';
+  const finalRole = (role && String(role).trim()) ? String(role).trim() : 'Skill Drills';
   const finalDiff = (difficulty && String(difficulty).trim()) ? String(difficulty).trim() : 'Medium';
 
   let resultDetails;
@@ -1998,7 +1998,7 @@ app.get('/student/practice/result', requireStudent, async (req, res) => {
     if (!attempt) return res.redirect('/student/dashboard');
 
     res.render('student/practice-result.html', {
-      active_page: 'dataset_practice',
+      active_page: 'skill_drills',
       result: attempt.details,
       attempt
     });

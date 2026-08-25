@@ -146,7 +146,7 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 - **Score trend charts** powered by Chart.js
 - Recent interview history with drill-down into per-question results
 
-### 📚 Dataset Practice Mode
+### 📚 Skill Drills Mode
 - Practice from curated question datasets (CSV, PDF, TXT upload support)
 - Per-question similarity scoring and ideal answer guidelines
 - Separate practice sessions with dedicated result pages
