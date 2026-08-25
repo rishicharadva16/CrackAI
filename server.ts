@@ -8,6 +8,7 @@ import multer from 'multer';
 import { PDFParse } from 'pdf-parse';
 import dotenv from 'dotenv';
 import { OAuth2Client } from 'google-auth-library';
+import bcrypt from 'bcryptjs';
 import { connectDB } from './backend/db.js';
 import { User as UserModel, QuestionModel, UploadedDatasetModel, InterviewAttemptModel, AnnouncementModel, FeedbackModel, PlatformSettingsModel } from './backend/models.js';
 
@@ -457,9 +458,20 @@ app.post('/auth/login', async (req, res) => {
       return res.redirect('/admin/dashboard');
     }
 
-    const user = await UserModel.findOne({ email, password });
+    const user = await UserModel.findOne({ email });
 
     if (user) {
+      const isMatch = await bcrypt.compare(password, user.password);
+      
+      if (!isMatch && user.password === password) {
+        // Silent Migration: The password matches plaintext but isn't hashed yet
+        const newHash = await bcrypt.hash(password, 10);
+        await UserModel.findOneAndUpdate({ email }, { password: newHash });
+        // Proceed with login
+      } else if (!isMatch) {
+        return res.render('auth/login.html', { error: 'Invalid email or password combination.', email });
+      }
+
       if (user.is_suspended) {
         return res.render('auth/login.html', { error: 'Your account has been suspended. Please contact the administrator.', email });
       }
@@ -540,11 +552,12 @@ app.post('/auth/register', async (req, res) => {
     if (exists) {
       res.render('auth/register.html', { error: 'An account with that email already exists.', google_client_id: process.env.GOOGLE_CLIENT_ID });
     } else {
+      const hashedPassword = await bcrypt.hash(password, 10);
       const newUser = await UserModel.create({
         id: "user-" + Date.now(),
         name,
         email,
-        password,
+        password: hashedPassword,
         role: 'student',
         target_role,
         streak: 1,
@@ -801,7 +814,10 @@ app.post('/student/profile', requireStudent, async (req, res) => {
 
       res.render('student/profile.html', { active_page: 'profile', success: 'Profile details saved successfully.' });
     } else if (action === 'update_password') {
-      if (user.password !== current_password) {
+      const isMatch = await bcrypt.compare(current_password, user.password);
+      const isPlaintextMatch = user.password === current_password;
+
+      if (!isMatch && !isPlaintextMatch) {
         return res.render('student/profile.html', { active_page: 'profile', error: 'Incorrect current password specified.' });
       }
       if (new_password.length < 6) {
@@ -811,7 +827,8 @@ app.post('/student/profile', requireStudent, async (req, res) => {
         return res.render('student/profile.html', { active_page: 'profile', error: 'New passwords do not match.' });
       }
 
-      await UserModel.findOneAndUpdate({ id: user.id }, { password: new_password });
+      const hashedNewPassword = await bcrypt.hash(new_password, 10);
+      await UserModel.findOneAndUpdate({ id: user.id }, { password: hashedNewPassword });
       res.render('student/profile.html', { active_page: 'profile', success: 'Password updated successfully.' });
     } else {
       res.redirect('/student/profile');
