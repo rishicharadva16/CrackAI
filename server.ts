@@ -1348,27 +1348,67 @@ app.get('/api/student/generate-study-plan', requireStudent, async (req, res) => 
 
     const uniqueWeaknesses = [...new Set(allWeaknesses)].slice(0, 15).join(', ') || "General technical concepts";
 
-    // Ask Groq to generate a 7-day plan
     let planData;
     try {
-      planData = await callGroqAPI([
-        { role: 'system', content: 'You are an expert technical tutor. Always output valid JSON.' },
-        { role: 'user', content: `Generate a 7-day technical study plan to address these weaknesses: ${uniqueWeaknesses}. Return JSON: {"plan": [{"day": <number>, "topic": "<string>", "concept": "<string>", "action": "<string>"}]}` }
-      ]);
-    } catch (err) {
-      console.error('Groq study plan failed, using fallback', err);
-      planData = {
-        plan: [
-          { day: 1, topic: "Fundamentals", concept: "Review basic concepts", action: "Read documentation" },
-          { day: 2, topic: "Practice", concept: "Apply concepts", action: "Solve 2 problems" }
-        ]
-      };
+      const ai = getAiClient();
+      if (!ai) throw new Error("No Gemini client configured");
+      const response = await ai.models.generateContent({
+        model: "gemini-3.5-flash",
+        contents: `Generate a 7-day technical study plan to address these weaknesses: ${uniqueWeaknesses}.`,
+        config: {
+          systemInstruction: "You are an expert technical tutor.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "object",
+            properties: {
+              plan: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    day: { type: "integer" },
+                    topic: { type: "string" },
+                    concept: { type: "string" },
+                    action: { type: "string" }
+                  },
+                  required: ["day", "topic", "concept", "action"]
+                }
+              }
+            },
+            required: ["plan"]
+          }
+        }
+      });
+      planData = JSON.parse(response.text());
+    } catch (geminiErr) {
+      console.error('Gemini study plan failed, trying Groq...', geminiErr);
+      try {
+        planData = await callGroqAPI([
+          { role: 'system', content: 'You are an expert technical tutor. Always output valid JSON.' },
+          { role: 'user', content: `Generate a 7-day technical study plan to address these weaknesses: ${uniqueWeaknesses}. Return JSON: {"plan": [{"day": <number>, "topic": "<string>", "concept": "<string>", "action": "<string>"}]}` }
+        ]);
+      } catch (err) {
+        console.error('Groq study plan failed, using fallback', err);
+        planData = {
+          plan: [
+            { day: 1, topic: "Fundamentals", concept: "Review basic concepts", action: "Read documentation" },
+            { day: 2, topic: "Practice", concept: "Apply concepts", action: "Solve 2 problems" }
+          ]
+        };
+      }
     }
 
-    // Convert to CSV
+    // Convert to CSV with proper escaping for quotes and newlines
+    const escapeCsv = (str: any) => {
+      if (str === null || str === undefined) return '""';
+      const s = String(str);
+      // Double up any quotes to escape them in CSV, and replace newlines with spaces
+      return `"${s.replace(/"/g, '""').replace(/\n/g, ' ')}"`;
+    };
+
     let csv = "Day,Topic,Concept to Review,Action Item\n";
     planData.plan.forEach((p: any) => {
-      csv += `${p.day},"${p.topic}","${p.concept}","${p.action}"\n`;
+      csv += `${p.day},${escapeCsv(p.topic)},${escapeCsv(p.concept)},${escapeCsv(p.action)}\n`;
     });
 
     res.send(csv);
@@ -1395,28 +1435,71 @@ app.get('/api/student/generate-portfolio', requireStudent, async (req, res) => {
     const avgScore = Math.round(topInterviews.reduce((a, b) => a + b.score, 0) / topInterviews.length);
 
     let html = `
-      <h1 style="color: #4f46e5;">Proof of Skill: Technical Portfolio</h1>
-      <p><strong>Candidate:</strong> ${res.locals.user.name}</p>
-      <p><strong>Roles Assessed:</strong> ${roles}</p>
-      <p><strong>Top Performance Average:</strong> ${avgScore}%</p>
-      <hr/>
-      <h2>Verified Competencies</h2>
+      <div style="font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 40px; color: #1f2937; line-height: 1.6;">
+        <div style="text-align: center; border-bottom: 2px solid #4f46e5; padding-bottom: 20px; margin-bottom: 30px;">
+          <h1 style="color: #4f46e5; font-size: 28px; margin: 0 0 10px 0;">Proof of Skill: Technical Portfolio</h1>
+          <p style="font-size: 18px; margin: 0;"><strong>Candidate:</strong> ${res.locals.user.name}</p>
+        </div>
+        
+        <div style="background-color: #f3f4f6; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
+          <h2 style="margin-top: 0; color: #374151; font-size: 18px; border-bottom: 1px solid #d1d5db; padding-bottom: 10px;">Executive Summary</h2>
+          <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+            <tr>
+              <td style="padding: 8px 0; font-weight: 600; width: 40%;">Primary Roles Assessed:</td>
+              <td style="padding: 8px 0;">${roles}</td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; font-weight: 600;">Top Performance Average:</td>
+              <td style="padding: 8px 0;"><span style="background-color: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 12px; font-weight: bold;">${avgScore}%</span></td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; font-weight: 600;">Total Assessments Passed:</td>
+              <td style="padding: 8px 0;">${topInterviews.length}</td>
+            </tr>
+          </table>
+        </div>
+
+        <h2 style="color: #111827; font-size: 22px; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 20px;">Verified Competencies & Detailed Feedback</h2>
     `;
 
     topInterviews.forEach(attempt => {
       html += `
-        <div style="margin-bottom: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 5px;">
-          <h3>Role: ${attempt.role} (${attempt.difficulty}) - Score: ${attempt.score}%</h3>
-          <p><strong>Date:</strong> ${attempt.date}</p>
-          <p><strong>Demonstrated Strengths:</strong></p>
-          <ul>
-            ${(attempt.details?.strengths || []).map((s: string) => `<li>${s}</li>`).join('')}
-          </ul>
+        <div style="margin-bottom: 30px; padding: 25px; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); background-color: #ffffff;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #f3f4f6; padding-bottom: 15px;">
+            <h3 style="margin: 0; color: #4f46e5; font-size: 20px;">${attempt.role}</h3>
+            <span style="background-color: #f3f4f6; padding: 4px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #4b5563;">Score: ${attempt.score}%</span>
+          </div>
+          <p style="font-size: 14px; color: #6b7280; margin-top: 0;"><strong>Date Assessed:</strong> ${new Date(attempt.date).toLocaleDateString()} &nbsp;|&nbsp; <strong>Difficulty:</strong> ${attempt.difficulty}</p>
+          
+          <div style="margin-top: 20px;">
+            <h4 style="color: #059669; font-size: 16px; margin-bottom: 10px;">✅ Demonstrated Strengths</h4>
+            <ul style="margin-top: 0; padding-left: 20px; color: #374151;">
+              ${(attempt.details?.strengths || []).map((s: string) => `<li style="margin-bottom: 5px;">${s}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div style="margin-top: 20px;">
+            <h4 style="color: #d97706; font-size: 16px; margin-bottom: 10px;">🎯 Areas for Growth</h4>
+            <ul style="margin-top: 0; padding-left: 20px; color: #374151;">
+              ${(attempt.details?.improvements || attempt.details?.lacking || []).map((s: string) => `<li style="margin-bottom: 5px;">${s}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div style="margin-top: 20px; background-color: #f8fafc; padding: 15px; border-left: 4px solid #3b82f6; border-radius: 4px;">
+            <h4 style="color: #1e40af; font-size: 14px; margin: 0 0 5px 0;">AI Strategic Suggestion</h4>
+            <p style="margin: 0; font-size: 14px; color: #334155;">${attempt.details?.suggestion || 'Continue practicing complex technical scenarios to build confidence.'}</p>
+          </div>
         </div>
       `;
     });
 
-    html += `<p style="font-size: 12px; color: #666; margin-top: 30px;"><em>Generated automatically by AI Mock Interview Platform</em></p>`;
+    html += `
+        <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb;">
+          <p style="font-size: 12px; color: #9ca3af; margin: 0;"><em>This document is an official transcript of technical competencies verified by the AI Mock Interview Platform.</em></p>
+          <p style="font-size: 12px; color: #9ca3af; margin: 5px 0 0 0;">Generated on ${new Date().toLocaleDateString()}</p>
+        </div>
+      </div>
+    `;
 
     res.send(html);
   } catch (err) {
