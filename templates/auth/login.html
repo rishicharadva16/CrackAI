@@ -65,9 +65,9 @@
     
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
-      .g_id_signin { display: flex; justify-content: center; overflow: hidden; }
-      .g_id_signin > div,
-      .g_id_signin iframe { max-width: 100% !important; border-radius: 8px; }
+      .g_id_signin { display: flex; justify-content: center; }
+      .g_id_signin > div { max-width: 100% !important; box-sizing: border-box; }
+      .g_id_signin iframe { max-width: 100% !important; box-sizing: border-box; border-radius: 8px; }
     </style>
     {% endif %}
     
