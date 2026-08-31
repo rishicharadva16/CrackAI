@@ -426,9 +426,14 @@ async function fallbackEvaluateInterview(
 
 
 app.get('/', (req, res) => {
-  if (!res.locals.user) {
-    return res.redirect('/auth/login');
+  // If the user is already logged in, redirect them to their dashboard
+  if (res.locals.user) {
+    if (res.locals.user.role === 'admin') {
+      return res.redirect('/admin/dashboard');
+    }
+    return res.redirect('/student/dashboard');
   }
+  // Otherwise, show the public landing page
   res.render('index.html', {
     contact_success: req.query.contact_success === '1'
   });

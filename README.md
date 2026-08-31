@@ -1,29 +1,26 @@
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express" />
-  <img src="https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
-  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
   <img src="https://img.shields.io/badge/Mongoose-880000?style=for-the-badge&logo=mongoose&logoColor=white" alt="Mongoose" />
   <img src="https://img.shields.io/badge/Google%20Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini AI" />
   <img src="https://img.shields.io/badge/Groq%20LLaMA%203-F55036?style=for-the-badge&logo=groq&logoColor=white" alt="Groq" />
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white" alt="Flask" />
+  <img src="https://img.shields.io/badge/Google%20Drive%20API-4285F4?style=for-the-badge&logo=googledrive&logoColor=white" alt="Google Drive" />
   <img src="https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
   <img src="https://img.shields.io/badge/Chart.js-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white" alt="Chart.js" />
+  <img src="https://img.shields.io/badge/Nunjucks-1C4913?style=for-the-badge&logo=nunjucks&logoColor=white" alt="Nunjucks" />
 </p>
 
 <h1 align="center">🧠 CrackAI — AI Mock Interview Platform</h1>
 
 <p align="center">
-  <b>Ace your next job interview with AI-powered mock sessions, real-time feedback, and deep analytics.</b>
+  <b>Ace your next job interview with AI-powered mock sessions, resume-based interviews, ATS resume analysis, skill drills, and Google Drive integration.</b>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.0.0-7C3AED?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-3.0.0-7C3AED?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen?style=flat-square&logo=node.js" alt="Node" />
-  <img src="https://img.shields.io/badge/python-%3E%3D3.9-blue?style=flat-square&logo=python" alt="Python" />
   <img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome" />
 </p>
 
@@ -54,9 +51,14 @@
 
 ## ✨ Overview
 
-**CrackAI** is a full-stack AI-powered mock interview platform designed to help students and professionals practice technical and behavioral interviews. Users select their target role, difficulty level, experience level, and interview style — then go through a realistic, conversational AI interview session with **real-time scoring and detailed feedback** on every answer.
+**CrackAI** is a full-stack AI-powered mock interview platform designed to help students and professionals practice technical and behavioral interviews. The platform offers **four core modes** of preparation:
 
-The platform features a **dual AI engine** — Google Gemini for interview grading and Groq (LLaMA 3 8B) for real-time conversational feedback — ensuring fast, accurate, and comprehensive evaluation.
+1. **Dashboard Interview** — Configure role, difficulty, and question count, then take a timed mock interview with AI-generated questions and structured grading.
+2. **Resume Interview** — Upload your resume (PDF) and receive interview questions tailored specifically to your experience, projects, and skills. Includes voice mode and AI follow-up questions.
+3. **Resume Analyzer** — Get an instant ATS compatibility score and detailed feedback on your resume's strengths, weaknesses, and improvement suggestions for your target role.
+4. **Skill Drills** — Practice from curated question datasets (CSV, PDF, TXT) with per-question similarity scoring and ideal answer guidelines.
+
+The platform features a **dual AI engine** — Google Gemini for interview grading and structured evaluation, and Groq (LLaMA 3) for real-time conversational feedback — ensuring fast, accurate, and comprehensive evaluation.
 
 ### 🎯 Who is it for?
 
@@ -64,6 +66,7 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 |:---------|:---------|
 | 🎓 **Students** | Prepare for campus placements and entry-level technical interviews |
 | 💼 **Professionals** | Sharpen skills for career transitions and senior role interviews |
+| 📄 **Job Seekers** | Analyze resumes for ATS compatibility and get AI-driven improvement tips |
 | 🏫 **Educators** | Track student progress with admin analytics and question management |
 | 🏢 **Coding Bootcamps** | Offer AI-powered interview practice as a value-add to curricula |
 
@@ -74,14 +77,22 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │                        Client (Browser)                          │
-│            Nunjucks Templates + CSS + Chart.js + JS              │
+│       Nunjucks Templates + CSS + Chart.js + JS + Drive API       │
 └───────────────────────────┬──────────────────────────────────────┘
                             │ HTTP
 ┌───────────────────────────▼──────────────────────────────────────┐
-│                   Main Server (Express + TypeScript)             │
+│                   Main Server (Express + TypeScript)              │
 │          server.ts — Auth, Routes, Session, Templating           │
 │         Google Gemini AI (Grading) + Groq AI (Real-time)         │
+│            Resume Parsing (pdf-parse) + Multer Upload            │
 │                 Mongoose ODM → MongoDB Atlas                     │
+└───────────────────────────┬──────────────────────────────────────┘
+                            │
+┌───────────────────────────▼──────────────────────────────────────┐
+│                    External Services                              │
+│          Google Drive API (OAuth + File Export)                   │
+│          Google Identity Services (Client-side Auth)              │
+│          MongoDB Atlas (Cloud Database)                           │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -98,19 +109,26 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 | **Templating** | Nunjucks (Jinja2-compatible) |
 | **Frontend** | HTML5, CSS3, Tailwind CSS v4, Chart.js |
 | **Icons** | Font Awesome 6.4, Lucide Icons |
-| **Build Tool** | Vite, esbuild |
-| **React** | React 19, ReactDOM (for interactive components) |
-
-
+| **Build Tool** | esbuild (production), tsx (development) |
+| **File Upload** | Multer (multipart/form-data handling) |
+| **PDF Parsing** | pdf-parse (resume text extraction) |
 
 ### AI & Data
 
 | Component | Technology |
 |:----------|:-----------|
-| **Primary AI** | Google Gemini API (`gemini-3.5-flash`) — Interview grading & structured evaluation |
-| **Secondary AI** | Groq API (LLaMA 3 8B) — Real-time answer feedback, question generation, hints, follow-ups |
+| **Primary AI** | Google Gemini API (`gemini-3.5-flash`) — Interview grading, resume analysis, study plan generation |
+| **Secondary AI** | Groq API (LLaMA 3) — Real-time answer feedback, question generation, hints, follow-ups |
 | **Database** | MongoDB Atlas (cloud) / MongoDB Community (local) |
-| **ODM** | Mongoose (main server) |
+| **ODM** | Mongoose |
+
+### Integrations
+
+| Service | Purpose |
+|:--------|:--------|
+| **Google Drive API** | Export interview assessments as Google Docs, browse prep documents |
+| **Google Identity Services** | Client-side OAuth for Drive authentication |
+| **Google Sheets API** | Generate AI study plans as spreadsheets |
 
 ### Developer Tools
 
@@ -125,36 +143,47 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 
 ## 🎯 Key Features
 
-### 🎤 AI Mock Interview Engine
+### 🎤 AI Mock Interview Engine (Dashboard)
 - **Conversational chat-style interview** with real-time AI evaluation after every answer
 - **Dual AI scoring** — Gemini for structured grading, Groq for instant conversational feedback
 - **Score out of 100** per answer with strengths, weaknesses, improvements, and ideal approach
 - **AI follow-up questions** — Adaptive probing based on your answers
 - **AI hints system** — Request hints when stuck (with score penalty for fairness)
 - **Time pressure awareness** — AI factors in how quickly you answered
+- **Customizable sessions** — Role, difficulty, experience level, company-specific prep, and interview style
 
-### 🎯 Customizable Interview Sessions
-- **Role-based questions** — Data Science, Web Dev, Python, HR, DevOps, System Design
-- **Difficulty levels** — Easy, Medium, Hard
-- **Experience levels** — Fresher, Junior, Mid-Level, Senior
-- **Company-specific prep** — Tailored questions for Google, Amazon, Meta, Microsoft, TCS, Infosys, etc.
-- **Interview styles** — Technical, Behavioral (STAR), System Design, Mixed
+### 📄 Resume Interview
+- **Upload your resume (PDF)** and get interview questions based on your actual experience
+- **AI parses your resume** to extract skills, projects, education, and work history
+- **Voice mode** — Answer questions by speaking naturally (browser speech recognition)
+- **Follow-up questions** — AI digs deeper based on your responses
+- **Resume stored temporarily** — Not persisted in MongoDB, only used for the active session
+
+### 🔍 Resume Analyzer
+- **ATS compatibility scoring** — See how your resume performs against applicant tracking systems
+- **Target role analysis** — Feedback tailored to your chosen career path (e.g., Data Science, Web Dev)
+- **Section-by-section feedback** — Strengths, weaknesses, missing keywords, and formatting tips
+- **Actionable suggestions** — Specific recommendations to improve your resume score
+
+### 📚 Skill Drills
+- Practice from curated question datasets (CSV, PDF, TXT upload support)
+- Per-question similarity scoring and ideal answer guidelines
+- Separate practice sessions with dedicated result pages
+- Admin can upload and manage datasets from the admin panel
+
+### 📁 Google Drive Integration
+- **Connect your Google Drive** with one-click OAuth authentication
+- **Export interview assessments** as beautifully formatted Google Docs to a dedicated "AI Mock Interviews" folder
+- **Generate AI study plans** as Google Sheets with personalized practice schedules
+- **Generate portfolio documents** as Google Docs summarizing your skills and interview performance
+- **Browse prep documents** — Quick-access list of your PDFs, Docs, and prep files from Drive
+- **Auto-refresh** — Newly exported files appear instantly in the Prep Documents panel
 
 ### 📊 Student Dashboard
 - Track all past interviews with scores and detailed feedback
 - **Average score**, **daily streak**, and **best role** stat cards
 - **Score trend charts** powered by Chart.js
 - Recent interview history with drill-down into per-question results
-
-### 📚 Skill Drills Mode
-- Practice from curated question datasets (CSV, PDF, TXT upload support)
-- Per-question similarity scoring and ideal answer guidelines
-- Separate practice sessions with dedicated result pages
-
-### 📁 Google Drive Integration
-- Connect your Google Drive account
-- Browse, search, and manage study materials directly from the platform
-- Upload and organize interview prep resources
 
 ### 🔑 Authentication System
 - User registration and login with cookie-based sessions
@@ -168,7 +197,12 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 - **Announcements** — Broadcast notices to all students
 - **AI Settings** — Configure AI model parameters and behavior
 - **Feedback Management** — Review student-submitted feedback and bug reports
-- **Platform Settings** — Global configuration and maintenance mode
+- **Platform Settings** — Global configuration, logo upload, and maintenance mode
+
+### 📌 Additional Pages
+- **Notices** — Students can view platform-wide announcements and updates
+- **Developer** — Project info, credits, and technical details
+- **Profile** — Students can view and update their profile and target role
 
 ### 🚨 Error Handling
 - Custom 404 and 500 error pages
@@ -180,18 +214,13 @@ The platform features a **dual AI engine** — Google Gemini for interview gradi
 
 ```
 CrackAI/
-├── server.ts                      # 🚀 Main Express + TypeScript server (2100+ lines)
-├── vite.config.ts                 # ⚡ Vite build configuration with Tailwind CSS v4
+├── server.ts                      # 🚀 Main Express + TypeScript server (2900+ lines)
 ├── tsconfig.json                  # 📘 TypeScript compiler options
 ├── package.json                   # 📦 Node.js dependencies and scripts
-├── index.html                     # 🏠 React entry point
+├── .env                           # 🔐 Root environment variables
 ├── .env.example                   # 🔐 Environment variable template
 ├── .gitignore                     # 🙈 Git ignore rules
-│
-├── src/                           # ⚛️  React source (interactive components)
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── index.css
+├── vercel.json                    # ▲  Vercel deployment config
 │
 ├── templates/                     # 🎨 Nunjucks HTML templates
 │   ├── base.html                  #     ↳ Master layout (sidebar + public layouts)
@@ -203,19 +232,22 @@ CrackAI/
 │   │   ├── reset-password.html
 │   │   └── reset-success.html
 │   ├── student/                   #     ↳ Student dashboard & interview pages
-│   │   ├── dashboard.html
-│   │   ├── start.html
-│   │   ├── session.html
-│   │   ├── result.html
-│   │   ├── ai-interview.html
-│   │   ├── ai-session.html
-│   │   ├── ai-result.html
-│   │   ├── practice.html
-│   │   ├── practice-session.html
-│   │   ├── practice-result.html
-│   │   ├── history.html
-│   │   ├── profile.html
-│   │   └── drive.html
+│   │   ├── dashboard.html         #         Main dashboard with stats & charts
+│   │   ├── start.html             #         Configure mock interview parameters
+│   │   ├── session.html           #         Live interview session (chat UI)
+│   │   ├── result.html            #         Interview results & feedback
+│   │   ├── resume-interview.html  #         Resume-based interview setup
+│   │   ├── resume-session.html    #         Resume interview live session
+│   │   ├── resume-result.html     #         Resume interview results
+│   │   ├── resume-analyzer.html   #         ATS resume analyzer
+│   │   ├── practice.html          #         Skill Drills mode setup
+│   │   ├── practice-session.html  #         Skill Drills live session
+│   │   ├── practice-result.html   #         Skill Drills results
+│   │   ├── history.html           #         Full interview history
+│   │   ├── profile.html           #         User profile settings
+│   │   ├── drive.html             #         Google Drive integration hub
+│   │   ├── notices.html           #         Platform announcements
+│   │   └── developer.html         #         Developer / project info
 │   ├── admin/                     #     ↳ Admin panel pages
 │   │   ├── dashboard.html
 │   │   ├── users.html
@@ -235,10 +267,10 @@ CrackAI/
 │   │   ├── style.css              #     ↳ Main stylesheet (63KB+ design system)
 │   │   └── components.css         #     ↳ Reusable component styles
 │   └── js/
-│       └── drive-auth.js          #     ↳ Google Drive OAuth client
+│       ├── drive-auth.js          #     ↳ Google Drive OAuth & API client
+│       └── table-pagination.js    #     ↳ Auto-pagination for data tables
 │
 ├── backend/                       # 📂 Database & Configuration
-│   ├── .env                       #     ↳ Environment variables
 │   ├── db.ts                      #     ↳ Mongoose connection config
 │   ├── models.ts                  #     ↳ Mongoose schemas (User, Question, etc.)
 │   ├── seed.ts                    #     ↳ Database seed script
@@ -250,7 +282,14 @@ CrackAI/
 │       ├── questions2.pdf
 │       └── uploads/               #     ↳ User-uploaded dataset files
 │
-└── metadata.json                  # 📋 AI Studio applet metadata
+├── src/                           # ⚛️  React source (interactive components)
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── index.css
+│
+├── index.html                     # 🏠 React entry point
+├── vite.config.ts                 # ⚡ Vite build configuration
+└── metadata.json                  # 📋 Applet metadata
 ```
 
 ---
@@ -282,7 +321,7 @@ npm install
 
 ### Environment Variables
 
-Create a `backend/.env` file with the following keys. Note: Admin authentication is hardcoded to these variables and bypasses the database for maximum security.
+Create a `.env` file in the project root (or `backend/.env`) with the following keys:
 
 ```env
 # MongoDB connection string
@@ -292,16 +331,18 @@ MONGO_URI=your_mongodb_atlas_connection_string
 GROQ_API_KEY=your_groq_api_key
 GEMINI_API_KEY=your_gemini_api_key
 
-# Google OAuth for Sign-In and Drive
+# Google OAuth for Sign-In and Drive Integration
 GOOGLE_CLIENT_ID=your_google_oauth_client_id
 
-# Admin Authentication (Hardcoded)
+# Admin Authentication (Hardcoded — bypasses the database)
 ADMIN_EMAIL=your_secure_admin_email@example.com
 ADMIN_PASSWORD=your_secure_admin_password
 
 # Application secret key
 SECRET_KEY=crackai_secret_key_2026
 ```
+
+> **Google Drive Setup:** To enable the Google Drive integration, you must configure the Google Cloud Console with the correct OAuth origins and redirect URIs for your deployment URL (e.g., `https://your-app.onrender.com`).
 
 ### Database Seeding
 
@@ -311,11 +352,11 @@ Populate the database with sample users, questions, and interview history:
 npx tsx backend/seed.ts
 ```
 
-> **Note on Admin Account:** The admin account is no longer seeded. You must log in directly using the `ADMIN_EMAIL` and `ADMIN_PASSWORD` you set in your `.env` file.
+> **Note on Admin Account:** The admin account is not seeded. Log in directly using the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `.env` file.
 
 ### Running the Application
 
-**Start the unified server** (Express + TypeScript):
+**Start the development server** (Express + TypeScript with hot reload):
 
 ```bash
 npm run dev
@@ -323,17 +364,26 @@ npm run dev
 
 > The application will be available at **http://localhost:3000**
 
+**Build for production:**
+
+```bash
+npm run build
+npm start
+```
+
 ---
 
 ## 🧩 MongoDB Collections
 
 | Collection | Description |
 |:-----------|:------------|
-| `users` | Student and admin accounts — name, email, password, role, target role, streak, join date |
+| `users` | Student accounts — name, email, password, role, target role, streak, join date, suspension status |
 | `questions` | Interview questions — role, difficulty, question text, ideal answer, source dataset |
-| `interviewattempts` | All interview attempts — scores, per-question feedback, strengths, weaknesses, duration |
+| `interviewattempts` | All interview attempts — scores, per-question feedback, strengths, weaknesses, duration, source |
 | `announcements` | Platform-wide notices — title, description, date, icon, new/read status |
 | `uploadeddatasets` | Metadata for admin-uploaded datasets — filename, date, question count |
+| `feedbacks` | Student-submitted feedback — type, message, date, status (Pending/Resolved) |
+| `platformsettings` | Global config — platform name, logo, AI provider, model settings, maintenance mode |
 
 ---
 
@@ -343,24 +393,27 @@ CrackAI uses a **dual AI architecture** for maximum performance and accuracy:
 
 ### Google Gemini (`gemini-3.5-flash`)
 
-Used in the **main Express server** for structured interview grading:
+Used in the **main Express server** for structured grading and analysis:
 
-- Evaluates all candidate answers after an interview session
-- Returns JSON with overall score, strengths, weaknesses, and per-question feedback
-- Uses structured output schema for reliable, parseable responses
-- Handles dataset-based practice session evaluation
+| Feature | Description |
+|:--------|:------------|
+| **Interview Grading** | Evaluates all candidate answers and returns structured JSON with scores, strengths, weaknesses, and per-question feedback |
+| **Resume Analysis** | Parses uploaded resumes and generates ATS compatibility scores with section-by-section feedback |
+| **Resume Question Generation** | Creates interview questions tailored to the candidate's specific resume content |
+| **Study Plan Generation** | Builds personalized CSV study plans based on interview performance history |
+| **Portfolio Generation** | Creates comprehensive skill portfolio documents from interview data |
 
-### Groq LLaMA 3 (`llama3-8b-8192`)
+### Groq LLaMA 3 (`llama-3.3-70b-versatile`)
 
-Used in the **Flask AI microservice** for real-time conversational features:
+Used for **real-time conversational features** during live interview sessions:
 
-| Feature | Endpoint | Description |
-|:--------|:---------|:------------|
-| **Answer Evaluation** | `POST /api/ai-interview/evaluate` | Score + strengths + improvements + ideal approach |
-| **Question Generation** | Internal function | Role/difficulty/experience/company-aware generation |
-| **Follow-up Questions** | `POST /api/ai-interview/followup` | Adaptive probing based on candidate's answer |
-| **Hints** | `POST /api/ai-interview/hint` | Contextual hints with score penalty |
-| **Final Assessment** | Internal function | Comprehensive end-of-session summary |
+| Feature | Description |
+|:--------|:------------|
+| **Answer Evaluation** | Instant score + strengths + improvements + ideal approach per answer |
+| **Question Generation** | Role/difficulty/experience/company-aware question creation |
+| **Follow-up Questions** | Adaptive probing based on candidate's answer quality |
+| **Hints** | Contextual hints with score penalty for fairness |
+| **Final Assessment** | Comprehensive end-of-session summary and recommendations |
 
 ### Scoring Rubric
 
@@ -384,7 +437,11 @@ Add screenshots here:
 |:-----|:-----------|
 | Landing Page | ![Landing](screenshots/landing.png) |
 | Student Dashboard | ![Dashboard](screenshots/dashboard.png) |
-| AI Interview Session | ![Session](screenshots/session.png) |
+| Resume Interview | ![Resume Interview](screenshots/resume-interview.png) |
+| Resume Analyzer | ![Resume Analyzer](screenshots/resume-analyzer.png) |
+| Skill Drills | ![Skill Drills](screenshots/skill-drills.png) |
+| Google Drive Hub | ![Drive](screenshots/drive.png) |
+| Interview Session | ![Session](screenshots/session.png) |
 | Interview Result | ![Result](screenshots/result.png) |
 | Admin Panel | ![Admin](screenshots/admin.png) |
 | Analytics | ![Analytics](screenshots/analytics.png) |
@@ -394,12 +451,14 @@ Add screenshots here:
 
 ## 🗺️ Roadmap
 
+- [x] 📄 **Resume-based mock interview** — Upload resume and get tailored interview questions
+- [x] 🔍 **Resume analyzer & ATS score checker** — AI-powered resume feedback
+- [x] 📁 **Google Drive integration** — Export assessments and manage prep documents
+- [x] 📊 **AI study plan generation** — Personalized Google Sheets study schedules
 - [ ] 🎥 **Face-to-face mock interview** — Video call with real-time AI analysis
-- [ ] 🏢 **Company-specific interview prep** — TCS, Infosys, Google, Amazon, Microsoft, Meta
-- [ ] 📄 **Resume analyzer & ATS score checker** — AI-powered resume feedback
 - [ ] 🏆 **Leaderboard & peer comparison** — Compete with other candidates
 - [ ] 📱 **Mobile app version** — React Native cross-platform app
-- [ ] 🎙️ **Voice-to-text interview mode** — Answer questions by speaking
+- [ ] 🎙️ **Voice-to-text interview mode** — Full voice-only interview experience
 - [ ] 🔗 **LinkedIn integration** — Import profile for tailored questions
 - [ ] 📊 **Advanced analytics** — Weakness heatmaps, improvement trajectories
 

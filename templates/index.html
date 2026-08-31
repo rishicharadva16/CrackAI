@@ -1,20 +1,19 @@
 {% extends 'base.html' %}
 
-{% block title %}AI Mock Interview Platform - Ace Your Next Job Interview{% endblock %}
+{% block title %}CrackAI — AI Mock Interview Platform | Resume Analysis, Skill Drills & Drive Integration{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->
 <section id="hero" class="hero">
   <div class="hero-text">
     <h1>Supercharge Your Prep with <span>AI Mock Interviews</span></h1>
-    <p>Practice realistic, role-specific technical and behavioral interviews. Get instant deep analytics, similarity
-      scoring, and detailed guidelines to land your dream offer.</p>
+    <p>Practice realistic, role-specific technical interviews. Upload your resume for tailored questions, get ATS analysis, drill skills from datasets, and export everything to Google Drive.</p>
     <div class="hero-ctas">
       <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">
         <i class="fa-solid fa-rocket"></i> Get Started Free
       </a>
       <a href="#how-it-works" class="btn btn-secondary btn-lg">
-        <i class="fa-solid fa-circle-play"></i> Watch Demo
+        <i class="fa-solid fa-circle-play"></i> See How It Works
       </a>
     </div>
   </div>
@@ -45,33 +44,50 @@
       <circle cx="265" cy="270" r="3" fill="white" />
 
       <!-- Surrounding Role Nodes -->
-      <!-- Node 1: Web Dev -->
+      <!-- Node 1: Resume -->
       <g class="node-float" style="transform: translate(0, -10px); animation: float1 4s ease-in-out infinite;">
         <circle cx="120" cy="150" r="35" fill="rgba(15, 23, 42, 0.8)" stroke="rgba(255, 255, 255, 0.1)"
           stroke-width="2" />
-        <path d="M112 143L105 150L112 157M128 143L135 150L128 157M122 141L118 159" stroke="#C084FC" stroke-width="2.5"
+        <path d="M110 142H130V162H110Z M115 148H125M115 153H122" stroke="#C084FC" stroke-width="2"
           stroke-linecap="round" />
       </g>
-      <!-- Node 2: Data Science -->
+      <!-- Node 2: Analytics -->
       <g class="node-float" style="transform: translate(0, 10px); animation: float2 5s ease-in-out infinite;">
         <circle cx="380" cy="160" r="35" fill="rgba(15, 23, 42, 0.8)" stroke="rgba(255, 255, 255, 0.1)"
           stroke-width="2" />
         <path d="M370 172V155M380 172V148M390 172V160" stroke="#C084FC" stroke-width="3" stroke-linecap="round" />
       </g>
-      <!-- Node 3: AI Interviewer -->
+      <!-- Node 3: Drive -->
       <g class="node-float" style="transform: translate(10px, 0); animation: float3 6s ease-in-out infinite;">
         <circle cx="250" cy="380" r="40" fill="rgba(15, 23, 42, 0.8)" stroke="rgba(124, 58, 237, 0.3)"
           stroke-width="2" />
-        <path d="M242 375H258M242 385H258M246 365H254" stroke="#A78BFA" stroke-width="2" />
-        <circle cx="250" cy="380" r="10" stroke="#7C3AED" stroke-width="2" />
+        <path d="M238 370L250 390L262 370Z M243 380H257" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" />
+      </g>
+      <!-- Node 4: Code -->
+      <g class="node-float" style="transform: translate(-5px, 5px); animation: float1 5.5s ease-in-out infinite;">
+        <circle cx="100" cy="340" r="30" fill="rgba(15, 23, 42, 0.8)" stroke="rgba(255, 255, 255, 0.08)"
+          stroke-width="2" />
+        <path d="M92 333L86 340L92 347M108 333L114 340L108 347M102 330L98 350" stroke="#C084FC" stroke-width="2"
+          stroke-linecap="round" />
+      </g>
+      <!-- Node 5: Target -->
+      <g class="node-float" style="transform: translate(5px, -5px); animation: float2 4.5s ease-in-out infinite;">
+        <circle cx="400" cy="330" r="30" fill="rgba(15, 23, 42, 0.8)" stroke="rgba(255, 255, 255, 0.08)"
+          stroke-width="2" />
+        <circle cx="400" cy="330" r="12" stroke="#A78BFA" stroke-width="2" />
+        <circle cx="400" cy="330" r="5" fill="#C084FC" />
       </g>
 
-      <!-- Connecting Lasers/Lines -->
+      <!-- Connecting Lines -->
       <line x1="155" y1="165" x2="190" y2="210" stroke="rgba(192, 132, 252, 0.4)" stroke-width="1.5"
         stroke-dasharray="5 5" />
       <line x1="345" y1="175" x2="310" y2="215" stroke="rgba(192, 132, 252, 0.4)" stroke-width="1.5"
         stroke-dasharray="5 5" />
       <line x1="250" y1="340" x2="250" y2="310" stroke="rgba(124, 58, 237, 0.4)" stroke-width="1.5" />
+      <line x1="125" y1="315" x2="195" y2="280" stroke="rgba(192, 132, 252, 0.25)" stroke-width="1"
+        stroke-dasharray="4 6" />
+      <line x1="375" y1="310" x2="305" y2="280" stroke="rgba(192, 132, 252, 0.25)" stroke-width="1"
+        stroke-dasharray="4 6" />
     </svg>
   </div>
 </section>
@@ -79,8 +95,7 @@
 <!-- Features Section -->
 <section id="features">
   <h2 class="section-title">Industry-Leading Features</h2>
-  <p class="section-subtitle">We have designed the ultimate tool to evaluate your responses, highlight knowledge gaps,
-    and guide your presentation style.</p>
+  <p class="section-subtitle">From AI-generated questions to resume analysis and Google Drive exports — everything you need to crack your next interview.</p>
 
   <div class="features-grid">
     <!-- Feature 1 -->
@@ -89,28 +104,52 @@
         <i class="fa-solid fa-wand-magic-sparkles"></i>
       </div>
       <h3>AI Generated Questions</h3>
-      <p>Receive tailored queries adjusted to your target role, seniority level, and choice of tech stacks. No rigid
-        static banks; every query is uniquely contextualized.</p>
+      <p>Receive tailored queries adjusted to your target role, seniority level, and choice of tech stacks. Every question is uniquely contextualized by AI.</p>
     </div>
 
     <!-- Feature 2 -->
     <div class="glass-card feature-card" id="feature-2">
       <div class="feature-icon">
-        <i class="fa-solid fa-chart-simple"></i>
+        <i class="fa-solid fa-file-pdf"></i>
       </div>
-      <h3>Real Time Scoring</h3>
-      <p>Our scoring algorithm grades your analytical precision, keyword optimization, and overall flow immediately.
-        Track score milestones relative to job targets.</p>
+      <h3>Resume Interview</h3>
+      <p>Upload your resume and get interview questions based on your actual experience, projects, and skills. Includes voice mode and AI follow-up probing.</p>
     </div>
 
     <!-- Feature 3 -->
     <div class="glass-card feature-card" id="feature-3">
       <div class="feature-icon">
-        <i class="fa-solid fa-message"></i>
+        <i class="fa-solid fa-magnifying-glass-chart"></i>
       </div>
-      <h3>Detailed Feedback</h3>
-      <p>Unpack exactly what went well and what requires optimization. Access model answers, similarity matrices,
-        critical weakness flags, and step-by-step guides.</p>
+      <h3>Resume Analyzer</h3>
+      <p>Get instant ATS compatibility scores and detailed feedback on your resume's strengths, weaknesses, and keyword optimization for your target role.</p>
+    </div>
+
+    <!-- Feature 4 -->
+    <div class="glass-card feature-card" id="feature-4">
+      <div class="feature-icon">
+        <i class="fa-solid fa-chart-simple"></i>
+      </div>
+      <h3>Real Time Scoring</h3>
+      <p>Our dual AI engine grades your analytical precision, keyword usage, and overall flow immediately. Track score milestones relative to your job targets.</p>
+    </div>
+
+    <!-- Feature 5 -->
+    <div class="glass-card feature-card" id="feature-5">
+      <div class="feature-icon">
+        <i class="fa-solid fa-dumbbell"></i>
+      </div>
+      <h3>Skill Drills</h3>
+      <p>Practice from curated question datasets in CSV, PDF, or TXT format. Get per-question similarity scoring, ideal answer guidelines, and track progress.</p>
+    </div>
+
+    <!-- Feature 6 -->
+    <div class="glass-card feature-card" id="feature-6">
+      <div class="feature-icon">
+        <i class="fa-brands fa-google-drive"></i>
+      </div>
+      <h3>Google Drive Export</h3>
+      <p>Export your interview assessments as beautifully formatted Google Docs. Generate AI study plans as Sheets. All synced to your Drive instantly.</p>
     </div>
   </div>
 </section>
@@ -118,7 +157,7 @@
 <!-- How It Works Section -->
 <section id="how-it-works">
   <h2 class="section-title">How It Works</h2>
-  <p class="section-subtitle">Three easy steps to transform your technical and verbal performance in no time.</p>
+  <p class="section-subtitle">Four easy steps to transform your technical and verbal performance in no time.</p>
 
   <div class="steps-container">
     <!-- Step 1 -->
@@ -127,9 +166,8 @@
       <div class="step-icon">
         <i class="fa-solid fa-briefcase"></i>
       </div>
-      <h3>Choose Role</h3>
-      <p>Select your targeted discipline (such as Data Science, Web Development, HR), difficulty metrics, and interview
-        depth constraints.</p>
+      <h3>Choose Your Mode</h3>
+      <p>Pick from Dashboard Interview, Resume Interview, Resume Analyzer, or Skill Drills. Configure your target role, difficulty, and preferences.</p>
     </div>
 
     <!-- Step 2 -->
@@ -138,9 +176,8 @@
       <div class="step-icon">
         <i class="fa-solid fa-keyboard"></i>
       </div>
-      <h3>Give Interview</h3>
-      <p>Draft your solutions within the active countdown environment. Answer realistic tech scenarios and complete code
-        reasoning on the fly.</p>
+      <h3>Take the Interview</h3>
+      <p>Answer AI-generated questions in a realistic chat environment with countdown timers, or upload your resume for tailored questions with voice mode.</p>
     </div>
 
     <!-- Step 3 -->
@@ -149,9 +186,18 @@
       <div class="step-icon">
         <i class="fa-solid fa-file-invoice"></i>
       </div>
-      <h3>Get Report</h3>
-      <p>Obtain high-fidelity dashboard reviews immediately. Review custom similarity stats, weaknesses breakdowns, and
-        actionable step guides.</p>
+      <h3>Get Your Report</h3>
+      <p>Receive high-fidelity dashboard reviews instantly. Review similarity scores, weakness breakdowns, strengths analysis, and step-by-step improvement guides.</p>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="glass-card step-card" id="step-4">
+      <div class="step-number">04</div>
+      <div class="step-icon">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+      </div>
+      <h3>Export & Track</h3>
+      <p>Export your assessments to Google Drive as formatted Docs. Generate AI study plans as Sheets. Track your daily streak and score trends over time.</p>
     </div>
   </div>
 </section>
@@ -171,8 +217,7 @@
         "Our goal is to build an accessible, smart coach that duplicates real interviewer psychology, helping candidates
         understand not just what to say, but why to say it."
       </blockquote>
-      <p>Designed by a global collective of engineers and educators, the platform analyzes answers with advanced natural
-        language metrics to highlight subtle presentation and logical gaps before they cost you an offer.</p>
+      <p>CrackAI goes beyond simple Q&A — it parses your resume, generates questions from your own experience, scores your answers against ATS standards, and exports everything to your Google Drive for seamless study workflows.</p>
     </div>
     <div class="glass-card stats-grid">
       <div class="stat-item" id="stat-1">
@@ -235,8 +280,7 @@
         {% endif %}
         {{ platform_settings.platform_name | default('CrackAI') }}
       </a>
-      <p>The definitive AI Mock Interview Platform that evaluates technical engineering depth and sharpens presentation
-        execution in real time.</p>
+      <p>The definitive AI Mock Interview Platform with resume-based interviews, ATS analysis, skill drills, and seamless Google Drive integration.</p>
     </div>
     <div class="footer-links">
       <h4>Quick Links</h4>
@@ -255,13 +299,13 @@
       <div class="social-icons">
         <a href="#" class="social-btn" aria-label="Twitter"><i class="fa-brands fa-twitter"></i></a>
         <a href="#" class="social-btn" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-        <a href="#" class="social-btn" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+        <a href="https://github.com/rishicharadva16/CrackAI" class="social-btn" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
         <a href="#" class="social-btn" aria-label="Discord"><i class="fa-brands fa-discord"></i></a>
       </div>
     </div>
   </div>
   <div class="footer-bottom">
-    <p>&copy; 2026 AI Mock Interview Platform. Developed for elite engineers.</p>
+    <p>&copy; 2026 CrackAI — AI Mock Interview Platform. Developed by Rishi Charadva.</p>
   </div>
 </footer>
 {% endblock %}
