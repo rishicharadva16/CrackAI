@@ -1908,23 +1908,19 @@ app.post('/student/practice/session', requireStudent, async (req, res) => {
     let sessionRole = (role && String(role).trim()) ? String(role).trim() : '';
     let sessionDifficulty = (difficulty && String(difficulty).trim()) ? String(difficulty).trim() : '';
 
-    if (dataset_id) {
-      matchedQs = await QuestionModel.find({ source_dataset_id: dataset_id });
-      if (!sessionRole && matchedQs.length > 0) {
-        sessionRole = matchedQs[0].role || 'Skill Drills';
-      }
-      if (!sessionDifficulty && matchedQs.length > 0) {
-        sessionDifficulty = matchedQs[0].difficulty || 'Medium';
-      }
-    } else {
-      matchedQs = await QuestionModel.find({ role: sessionRole || 'Software', difficulty: sessionDifficulty || 'Medium' });
-      if (matchedQs.length === 0) {
-        matchedQs = await QuestionModel.find({ role: sessionRole || 'Software' });
-      }
-      if (matchedQs.length === 0) {
-        matchedQs = await QuestionModel.find({});
-      }
+    if (!dataset_id) {
+      // Since dataset is now strictly required, if they somehow bypass the HTML required attribute, redirect back.
+      return res.redirect('/student/practice?error=' + encodeURIComponent('Please select a valid dataset to start Skill Drills.'));
     }
+
+    matchedQs = await QuestionModel.find({ source_dataset_id: dataset_id });
+    
+    if (matchedQs.length === 0) {
+      return res.redirect('/student/practice?error=' + encodeURIComponent('The selected dataset is empty.'));
+    }
+    
+    if (!sessionRole) sessionRole = matchedQs[0].role || 'Skill Drills';
+    if (!sessionDifficulty) sessionDifficulty = matchedQs[0].difficulty || 'Medium';
 
     sessionRole = sessionRole || 'Skill Drills';
     sessionDifficulty = sessionDifficulty || 'Medium';
@@ -1935,15 +1931,10 @@ app.post('/student/practice/session', requireStudent, async (req, res) => {
     const selectedTexts = selected.map(q => q.text);
     const selectedIdeals = selected.map(q => q.ideal);
 
-    while (selectedTexts.length < count) {
-      selectedTexts.push(`Discuss standard architectural trade-offs when optimizing a production service for ${sessionRole}.`);
-      selectedIdeals.push('Cover core design patterns, scalability considerations, and performance optimization techniques.');
-    }
-
     res.render('student/practice-session.html', {
       role: sessionRole,
       difficulty: sessionDifficulty,
-      num_questions: count,
+      num_questions: selectedTexts.length,
       questions: selectedTexts,
       ideals: selectedIdeals
     });

@@ -16,7 +16,7 @@
         <i class="fa-solid fa-bullseye"></i>
       </div>
       <h4>1. Choose Your Focus</h4>
-      <p>Select category, difficulty, and number of questions</p>
+      <p>Select a dataset and number of questions</p>
     </div>
     <div class="ai-feature-item">
       <div class="ai-feature-icon">
@@ -95,19 +95,22 @@
 
     <form action="/student/practice/session" method="POST" id="practice-config-form">
       
-      <!-- Specific Dataset (Optional) -->
+      <!-- Specific Dataset (Required) -->
       {% if datasets and datasets.length > 0 %}
       <div class="form-group" style="margin-bottom: 1rem;">
         <label for="practice-dataset" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
-          <i class="fa-solid fa-file-csv" style="color: var(--success-color);"></i> Specific Dataset (Optional)
+          <i class="fa-solid fa-file-csv" style="color: var(--success-color);"></i> Select Dataset
         </label>
-        <select id="practice-dataset" name="dataset_id" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
-          <option value="">-- Practice from Category (Below) --</option>
+        <select id="practice-dataset" name="dataset_id" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;" required>
+          <option value="" disabled selected>-- Choose a Dataset --</option>
           {% for ds in datasets %}
             <option value="{{ ds.id }}">{{ ds.filename }} ({{ ds.count }} Qs)</option>
           {% endfor %}
         </select>
-        <small style="color: var(--text-muted); display: block; margin-top: 0.25rem;">Selecting a dataset overrides the category and difficulty options.</small>
+      </div>
+      {% else %}
+      <div class="badge badge-warning" style="margin-bottom: 1.5rem; width: 100%; text-align: center; padding: 1rem; border-radius: 8px;">
+        <i class="fa-solid fa-triangle-exclamation"></i> You need to upload a dataset below before starting a session.
       </div>
       {% endif %}
 

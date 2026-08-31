@@ -922,8 +922,7 @@ tbody tr:hover {
 
 /* Session UI Page */
 .session-page {
-  padding: 2rem;
-  min-height: 100vh;
+  height: calc(100vh - 80px - 5rem);
   display: flex;
   flex-direction: column;
 }
@@ -969,7 +968,7 @@ tbody tr:hover {
   height: 6px;
   background: #E2E8F0;
   border-radius: 3px;
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.5rem;
   overflow: hidden;
 }
 
@@ -991,7 +990,10 @@ tbody tr:hover {
 }
 
 .question-card {
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .question-number {
@@ -2967,14 +2969,14 @@ tbody tr:hover {
 .ai-session-page {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 80px);
+  height: calc(100vh - 80px - 5rem);
   overflow: hidden;
-  padding: 1.5rem 2rem;
+  padding: 0;
 }
 
 .chat-container {
   flex: 1;
-  max-width: 650px;
+  max-width: 1000px;
   margin: 0 auto;
   width: 100%;
   overflow-y: auto;
@@ -3082,7 +3084,7 @@ tbody tr:hover {
 
 /* AI Input Area */
 .ai-input-area {
-  max-width: 650px;
+  max-width: 1000px;
   margin: 0 auto;
   width: 100%;
   position: sticky;

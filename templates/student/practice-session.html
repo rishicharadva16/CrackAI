@@ -49,12 +49,12 @@
       <div class="question-number" id="question-counter-label">Question 1 of {{ num_questions }}</div>
       <div class="question-text" id="question-display-text">Loading question...</div>
       
-      <div class="form-group" style="margin-top: 2rem;">
+      <div class="form-group" style="margin-top: 1rem; flex: 1; display: flex; flex-direction: column;">
         <label for="answer-input" style="font-weight: 500; color: #334155; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
           <span>Draft Your Answer</span>
           <span style="font-size: 0.8rem; color: var(--text-muted);" id="char-counter">0 characters</span>
         </label>
-        <textarea id="answer-input" class="form-control" placeholder="Type your answer here. Be detailed, structured, and mention relevant terminology..." style="min-height: 250px; font-size: 1.05rem; line-height: 1.6;"></textarea>
+        <textarea id="answer-input" class="form-control" placeholder="Type your answer here. Be detailed, structured, and mention relevant terminology..." style="flex: 1; min-height: 150px; resize: none; font-size: 1.05rem; line-height: 1.6;"></textarea>
       </div>
 
       <!-- Show Ideal Answer Toggle (unique to Skill Drills) -->
