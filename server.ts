@@ -1585,7 +1585,7 @@ async function callGroqAPI(messages: { role: string; content: string }[], maxTok
 }
 
 // Extract profile from resume text using Groq
-async function extractResumeProfile(resumeText: string): Promise<any> {
+async function extractResumeProfile(resumeText: string, fallbackRole: string = 'Software Engineer'): Promise<any> {
   try {
     const result = await callGroqAPI([
       {
@@ -1616,7 +1616,7 @@ Return JSON exactly like this:
   } catch (err) {
     console.error('[GROQ] Resume extraction failed:', err);
     return {
-      detected_role: 'Software Engineer',
+      detected_role: fallbackRole,
       experience_level: 'mid',
       key_skills: ['General Software Engineering'],
       notable_highlights: ['Reviewed resume']
@@ -2085,8 +2085,8 @@ app.post('/student/resume-interview/upload', requireStudent, upload.single('resu
     const resumeText = data.text;
 
     // 1. Extract Profile (for scoring context)
-    const profile = await extractResumeProfile(resumeText);
-    const targetRole = profile.detected_role || 'Candidate';
+    const profile = await extractResumeProfile(resumeText, req.user?.target || 'Software Engineer');
+    const targetRole = profile.detected_role || req.user?.target || 'Candidate';
 
     // 2. Generate strictly resume-based Questions
     const count = 5;
