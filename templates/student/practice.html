@@ -111,31 +111,7 @@
       </div>
       {% endif %}
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
-        <!-- Category/Role -->
-        <div class="form-group" id="category-group" style="margin-bottom: 0;">
-          <label for="practice-role" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
-            <i class="fa-solid fa-briefcase" style="color: var(--success-color);"></i> Question Category
-          </label>
-          <select id="practice-role" name="role" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
-            {% for cat in categories %}
-              <option value="{{ cat }}" {% if user.target_role == cat %}selected{% endif %}>{{ cat }}</option>
-            {% endfor %}
-          </select>
-        </div>
 
-        <!-- Difficulty -->
-        <div class="form-group" style="margin-bottom: 0;">
-          <label for="practice-difficulty" style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-color);">
-            <i class="fa-solid fa-gauge-high" style="color: var(--success-color);"></i> Difficulty Level
-          </label>
-          <select id="practice-difficulty" name="difficulty" class="form-control form-select-styled" style="width: 100%; border: 1px solid var(--bg-card-border); border-radius: 8px; padding: 0.75rem 1rem;">
-            <option value="Easy">Easy — Fundamental concepts</option>
-            <option value="Medium" selected>Medium — Application & solving</option>
-            <option value="Hard">Hard — Deep systems design</option>
-          </select>
-        </div>
-      </div>
 
       <!-- Number of Questions -->
       <div class="form-group" style="margin-bottom: 1.5rem;">
